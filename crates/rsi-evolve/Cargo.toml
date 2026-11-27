@@ -1,0 +1,23 @@
+[package]
+name = "rsi-evolve"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+regex.workspace = true
+rsi-agent = { path = "../rsi-agent" }
+rsi-core = { path = "../rsi-core" }
+rsi-data = { path = "../rsi-data" }
+rsi-store = { path = "../rsi-store" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tokio.workspace = true

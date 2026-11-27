@@ -1,0 +1,44 @@
+ris
+self-improving harness for receipts
+
+Live demo: https://ris-demo-b6xmu.sprites.app
+For judges: https://ris-demo-b6xmu.sprites.app/about/
+Runs: https://ris-demo-b6xmu.sprites.app/runs/?id=run-0001
+Audit: https://ris-demo-b6xmu.sprites.app/audit/
+
+What it is
+ris is a personal agent for receipts with a measurable self-improvement loop underneath. The model stays fixed. The harness changes: extraction rules, vendor and client lookups, date and total patterns, and validators. Every candidate is measured on held-out receipts, and only a measured gain is kept.
+
+The loop
+1. The model reads the failures on the training split and proposes a method change.
+2. Typed code executes the change as a spec of extract, lookup, and validate steps.
+3. Deterministic code measures it on the validation split and compares it with the active version.
+4. A change is kept only if validation improves. Otherwise it is rejected and the active version stays.
+5. The sealed test, 200 receipts the model never saw, opens once for the final comparison.
+
+This build
+Validation: 28.8% to 61.3% on 40 receipts.
+Sealed test: 26.9% to 60.0% on 200 receipts, 95% interval 54.9% to 64.8%.
+Three versions, two accepted changes, four rejected candidates, one run.
+Audit: hash-chained and verifiable from the Audit screen.
+
+Connectors and credentials
+Inference goes through a Sprites Custom API connector. The gateway holds the model key; the Sprite only holds a connection ID. Exa search and Liquid decisions are available as tools. No model key is stored in the repository or in the Sprite environment.
+
+Stack
+Rust server and harness. C++17 native metrics library linked through FFI. Next.js static interface. Go and Bubble Tea terminal client. The deterministic evaluator is code, not an LLM judge.
+
+Run locally
+cargo build --release
+./target/release/rsi-gen --out data --seed 20261127
+RSI_BIND=127.0.0.1:8080 RSI_DATA_DIR=./data RSI_WEB_DIR=./web/out RSI_MODEL_MODE=direct RSI_MODEL_BASE_URL=<openai-compatible-base> RSI_MODEL_API_KEY=<key> ./target/release/rsi-server
+cd web && npm ci && npm run build
+
+For judges, five minutes
+Open the About page, then Overview, Run 0001, Chat, and Audit. In Chat, ask "Verify the audit chain" or "List the files in the inbox". Tool calls and results are visible in the inspector.
+
+Limits
+The receipts are synthetic and in English. The task is one domain. The public demo is rate limited and has no login. The sealed test opens once per dataset. The harness evolves a typed method spec, not arbitrary code.
+
+License
+MIT. See LICENSE.

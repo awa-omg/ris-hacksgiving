@@ -1,0 +1,29 @@
+[package]
+name = "rsi-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+axum.workspace = true
+base64.workspace = true
+futures-util.workspace = true
+rsi-agent = { path = "../rsi-agent" }
+rsi-data = { path = "../rsi-data" }
+rsi-evolve = { path = "../rsi-evolve" }
+rsi-store = { path = "../rsi-store" }
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-stream.workspace = true
+tower-http.workspace = true
+
+[dev-dependencies]
+tower.workspace = true
+
+[lints]
+workspace = true
