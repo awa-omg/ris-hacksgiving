@@ -1,15 +1,17 @@
 package format
 
 import (
+	"sort"
 	"strconv"
+	"strings"
 
 	"rsi-cli/internal/api"
 )
 
-const VersionsNote = "Macro: on validation. Date, Vendor, Client, and Total: per-field accuracy."
+const VersionsNote = "Macro: validation accuracy. Exact: all fields correct. Fields: per-field accuracy on validation."
 
 func VersionHeaders() []string {
-	return []string{"ID", "Name", "Status", "Macro", "Date", "Vendor", "Client", "Total"}
+	return []string{"ID", "Name", "Status", "Macro", "Exact", "Fields"}
 }
 
 func VersionRows(items []api.Version) [][]string {
@@ -20,13 +22,36 @@ func VersionRows(items []api.Version) [][]string {
 			dash(v.Name),
 			VersionStatus(v.Status),
 			Metric(v.MacroAccuracy),
-			Metric(v.Fields.Date),
-			Metric(v.Fields.Vendor),
-			Metric(v.Fields.Client),
-			Metric(v.Fields.Total),
+			Metric(v.ExactRate),
+			FieldSummary(v.Fields),
 		})
 	}
 	return rows
+}
+
+func FieldSummary(fields map[string]float64) string {
+	if len(fields) == 0 {
+		return "-"
+	}
+	names := make([]string, 0, len(fields))
+	for name := range fields {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	parts := make([]string, 0, len(names))
+	for _, name := range names {
+		parts = append(parts, name+" "+strconv.FormatFloat(fields[name], 'f', 2, 64))
+	}
+	return strings.Join(parts, " · ")
+}
+
+func FieldNames(fields map[string]float64) []string {
+	names := make([]string, 0, len(fields))
+	for name := range fields {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
 }
 
 func RunHeaders() []string {
@@ -69,7 +94,7 @@ func CandidateRows(rounds []api.Round) [][]string {
 }
 
 func AuditHeaders() []string {
-	return []string{"Seq", "Momento", "Tipo", "Detalle", "Hash"}
+	return []string{"Seq", "Time", "Kind", "Detail", "Hash"}
 }
 
 func AuditRows(items []api.AuditEntry) [][]string {

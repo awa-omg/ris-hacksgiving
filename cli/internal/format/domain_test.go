@@ -12,8 +12,8 @@ func sampleList() api.VersionList {
 	return api.VersionList{
 		Active: 3,
 		Items: []api.Version{
-			{ID: 1, Name: "baseline", Status: "superseded", MacroAccuracy: ptr(0.41), Fields: api.Fields{Date: ptr(0.6), Vendor: ptr(0.2), Client: ptr(0.5), Total: ptr(0.3)}},
-			{ID: 3, Name: "improvement", Status: "active", Fields: api.Fields{Vendor: ptr(0.9)}, ValidationExamples: 40},
+			{ID: 1, Name: "baseline", Status: "superseded", MacroAccuracy: ptr(0.41), Fields: map[string]float64{"date": 0.6, "vendor": 0.2, "client": 0.5, "total": 0.3}},
+			{ID: 3, Name: "improvement", Status: "active", Fields: map[string]float64{"vendor": 0.9}, ValidationExamples: 40},
 		},
 	}
 }
@@ -163,7 +163,7 @@ func TestRowsShowNullMetricsAsMissing(t *testing.T) {
 		t.Fatalf("filas = %d", len(rows))
 	}
 	improvement := rows[1]
-	if improvement[3] != "not measured" || improvement[4] != "not measured" || improvement[5] != "0.90" || improvement[2] != "active" {
+	if improvement[3] != "not measured" || improvement[4] != "not measured" || improvement[5] != "vendor 0.90" || improvement[2] != "active" {
 		t.Errorf("fila de improvement = %q", improvement)
 	}
 	if len(VersionHeaders()) != len(improvement) {

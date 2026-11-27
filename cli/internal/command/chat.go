@@ -22,7 +22,7 @@ func Chat(ctx context.Context, env Env, message string) error {
 	}
 	if len(reply.Actions) > 0 {
 		fmt.Fprintln(env.Out)
-		fmt.Fprintln(env.Out, "Acciones:")
+		fmt.Fprintln(env.Out, "Actions:")
 		for _, action := range reply.Actions {
 			fmt.Fprintln(env.Out, "  "+format.ActionLine(action))
 		}

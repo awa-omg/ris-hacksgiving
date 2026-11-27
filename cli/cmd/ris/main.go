@@ -133,7 +133,7 @@ func dispatch(ctx context.Context, env command.Env, name string, args []string, 
 		var limit string
 		fs, err := parse(name, args, s, func(fs *flag.FlagSet) {
 			fs.BoolVar(&verify, "verify", false, "verify the chain instead of listing it")
-			fs.StringVar(&limit, "limit", strconv.Itoa(defaultLimit), "entradas a listar")
+			fs.StringVar(&limit, "limit", strconv.Itoa(defaultLimit), "entries to list")
 		})
 		if err != nil || fs == nil {
 			return err
@@ -286,7 +286,7 @@ func usageOf(name string) string {
 	case "status":
 		return "Usage: ris status\nShows the active version, dataset counts, and model mode.\n"
 	case "versions":
-		return "Usage: ris versions\nShows the version table with macro and the four fields.\n"
+		return "Usage: ris versions\nShows versions with macro, exact and per-field accuracy.\n"
 	case "run":
 		return `Usage: ris run [--rounds N] [--candidates N] [--watch]
   --rounds N       improvement rounds (default 2)

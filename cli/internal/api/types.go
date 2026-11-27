@@ -32,26 +32,19 @@ type VersionList struct {
 }
 
 type Version struct {
-	ID                 int         `json:"id"`
-	Parent             *int        `json:"parent"`
-	Name               string      `json:"name"`
-	CreatedAt          string      `json:"created_at"`
-	Status             string      `json:"status"`
-	MacroAccuracy      *float64    `json:"macro_accuracy"`
-	ExactRate          *float64    `json:"exact_rate"`
-	Fields             Fields      `json:"fields"`
-	Steps              int         `json:"steps"`
-	LLMCalls           int         `json:"llm_calls"`
-	CostUSD            float64     `json:"cost_usd"`
-	ValidationExamples int         `json:"validation_examples"`
-	Test               *TestResult `json:"test"`
-}
-
-type Fields struct {
-	Date   *float64 `json:"date"`
-	Vendor *float64 `json:"vendor"`
-	Client *float64 `json:"client"`
-	Total  *float64 `json:"total"`
+	ID                 int                `json:"id"`
+	Parent             *int               `json:"parent"`
+	Name               string             `json:"name"`
+	CreatedAt          string             `json:"created_at"`
+	Status             string             `json:"status"`
+	MacroAccuracy      *float64           `json:"macro_accuracy"`
+	ExactRate          *float64           `json:"exact_rate"`
+	Fields             map[string]float64 `json:"fields"`
+	Steps              int                `json:"steps"`
+	LLMCalls           int                `json:"llm_calls"`
+	CostUSD            float64            `json:"cost_usd"`
+	ValidationExamples int                `json:"validation_examples"`
+	Test               *TestResult        `json:"test"`
 }
 
 type TestResult struct {

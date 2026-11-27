@@ -393,6 +393,7 @@ async fn run_turn(
     let _ = tx.send(json!({
         "type": "done",
         "reply": reply,
+        "mode": state.mode().as_str(),
         "usage": {"prompt_tokens": usage.prompt_tokens, "completion_tokens": usage.completion_tokens},
     }));
     Ok(())

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -15,6 +16,7 @@ import (
 )
 
 const RequestTimeout = 10 * time.Second
+const ChatTimeout = 180 * time.Second
 
 const maxResponseBytes = 8 << 20
 
@@ -106,10 +108,108 @@ func (c *Client) VerifyAudit(ctx context.Context) (AuditVerify, error) {
 	return out, err
 }
 
-func (c *Client) Chat(ctx context.Context, message string) (ChatReply, error) {
-	var out ChatReply
-	err := c.do(ctx, http.MethodPost, "/chat", chatRequest{Message: message}, &out)
-	return out, err
+func (c *Client) Chat(parent context.Context, message string) (ChatReply, error) {
+	ctx, cancel := context.WithTimeout(parent, ChatTimeout)
+	defer cancel()
+	payload, err := json.Marshal(chatRequest{Message: message})
+	if err != nil {
+		return ChatReply{}, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.base+"/api/chat/stream", bytes.NewReader(payload))
+	if err != nil {
+		return ChatReply{}, err
+	}
+	req.Header.Set("Accept", "text/event-stream")
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := (&http.Client{}).Do(req)
+	if err != nil {
+		if parent.Err() != nil {
+			return ChatReply{}, parent.Err()
+		}
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return ChatReply{}, &Error{
+				Code:    CodeUnavailable,
+				Message: fmt.Sprintf("no response from %s after %s", c.base, ChatTimeout),
+			}
+		}
+		return ChatReply{}, c.transportError(parent, ctx, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= http.StatusMultipleChoices {
+		data, _ := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
+		return ChatReply{}, parseError(resp.StatusCode, data)
+	}
+
+	var reply ChatReply
+	index := make(map[string]int)
+	done := false
+	scanner := bufio.NewScanner(resp.Body)
+	scanner.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
+	for scanner.Scan() {
+		line := strings.TrimRight(scanner.Text(), "\r")
+		if !strings.HasPrefix(line, "data:") {
+			continue
+		}
+		raw := strings.TrimSpace(strings.TrimPrefix(line, "data:"))
+		if raw == "" {
+			continue
+		}
+		var event streamEvent
+		if err := json.Unmarshal([]byte(raw), &event); err != nil {
+			continue
+		}
+		switch event.Type {
+		case "content":
+			reply.Reply += event.Delta
+		case "tool_call":
+			index[event.ID] = len(reply.Actions)
+			reply.Actions = append(reply.Actions, ChatAction{Name: event.Name, OK: true, Summary: "running"})
+		case "tool_result":
+			if at, ok := index[event.ID]; ok {
+				reply.Actions[at].OK = event.OK
+				reply.Actions[at].Summary = event.Summary
+			}
+		case "done":
+			if event.Reply != "" {
+				reply.Reply = event.Reply
+			}
+			reply.Mode = event.Mode
+			done = true
+		case "error":
+			code := event.Code
+			if code == "" {
+				code = CodeInternal
+			}
+			message := event.Message
+			if message == "" {
+				message = "the agent failed"
+			}
+			return ChatReply{}, &Error{Code: code, Message: message}
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return ChatReply{}, c.transportError(parent, ctx, err)
+	}
+	if !done {
+		return ChatReply{}, &Error{Code: CodeInternal, Message: "the stream ended before the reply was complete"}
+	}
+	if strings.TrimSpace(reply.Reply) == "" {
+		reply.Reply = "The agent returned no text."
+	}
+	return reply, nil
+}
+
+type streamEvent struct {
+	Type    string `json:"type"`
+	Delta   string `json:"delta"`
+	Reply   string `json:"reply"`
+	Mode    string `json:"mode"`
+	Name    string `json:"name"`
+	ID      string `json:"id"`
+	OK      bool   `json:"ok"`
+	Summary string `json:"summary"`
+	Code    string `json:"code"`
+	Message string `json:"message"`
 }
 
 func (c *Client) do(parent context.Context, method, path string, body, out any) error {

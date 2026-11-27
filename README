@@ -49,6 +49,14 @@ cd web && npm ci && npm run build
 Generate your own dataset from a task file:
 ./target/release/rsi-gen --out data --seed 20261127 --examples examples/candidate-screening.json
 
+Terminal client
+cd cli && go build -o ris ./cmd/ris
+RSI_URL=https://ris-demo-b6xmu.sprites.app ./ris status
+RSI_URL=https://ris-demo-b6xmu.sprites.app ./ris versions
+RSI_URL=https://ris-demo-b6xmu.sprites.app ./ris audit --verify
+RSI_URL=https://ris-demo-b6xmu.sprites.app ./ris chat "What task is active?"
+Run ./ris with no command for the interactive interface: Console, Versions, Runs, Audit and Chat. RSI_URL defaults to http://127.0.0.1:8080.
+
 For judges, five minutes
 Open /about, then Task, Run 0001, Build, Chat and Audit. In Chat, ask "What task is active?" or "Verify the audit chain". Tool calls and results are visible in the inspector.
 

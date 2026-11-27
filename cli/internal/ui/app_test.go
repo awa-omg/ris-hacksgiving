@@ -103,8 +103,8 @@ func fixedVersions() api.VersionList {
 	return api.VersionList{
 		Active: 2,
 		Items: []api.Version{
-			{ID: 1, Name: "baseline", Status: "superseded", MacroAccuracy: ptrF(0.41), Fields: api.Fields{Date: ptrF(0.6), Vendor: ptrF(0.2), Client: ptrF(0.5), Total: ptrF(0.3)}, ValidationExamples: 40},
-			{ID: 2, Name: "improvement", Status: "active", Parent: ptrI(1), Fields: api.Fields{Vendor: ptrF(0.9)}, ValidationExamples: 40, CostUSD: 0.02, Steps: 1, LLMCalls: 4},
+			{ID: 1, Name: "baseline", Status: "superseded", MacroAccuracy: ptrF(0.41), Fields: map[string]float64{"date": 0.6, "vendor": 0.2, "client": 0.5, "total": 0.3}, ValidationExamples: 40},
+			{ID: 2, Name: "improvement", Status: "active", Parent: ptrI(1), Fields: map[string]float64{"vendor": 0.9}, ValidationExamples: 40, CostUSD: 0.02, Steps: 1, LLMCalls: 4},
 		},
 	}
 }
@@ -207,7 +207,7 @@ func TestVersionsEmptyStateAndDetailWithNulls(t *testing.T) {
 	mustContain(t, m.View(), "No versions yet.")
 
 	m = feed(t, m, []tea.Msg{versionsMsg{value: fixedVersions()}})
-	mustContain(t, m.View(), "> 1", "Version 1 · baseline, superseded", "Proveedor", "not measured", "Prueba", "Execution")
+	mustContain(t, m.View(), "> 1", "Version 1 · baseline, superseded", "vendor", "not measured", "Test", "Execution")
 
 	m, _ = press(t, m, "down")
 	mustContain(t, m.View(), "> 2", "Version 2 · improvement, active", "1 step, 4 model calls")
@@ -404,13 +404,16 @@ func TestChatSendsAndShowsReplyAndActions(t *testing.T) {
 	var mu sync.Mutex
 	var sent string
 	m := newTestModel(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodPost && r.URL.Path == "/api/chat" {
+		if r.Method == http.MethodPost && r.URL.Path == "/api/chat/stream" {
 			data, _ := io.ReadAll(r.Body)
 			mu.Lock()
 			sent = string(data)
 			mu.Unlock()
-			w.Header().Set("Content-Type", "application/json")
-			_, _ = io.WriteString(w, `{"reply":"Hay 12 files en la bandeja.","mode":"offline","actions":[{"name":"files.list","ok":true,"summary":"12 files"}]}`)
+			w.Header().Set("Content-Type", "text/event-stream")
+			_, _ = io.WriteString(w, "data: {\"type\":\"tool_call\",\"id\":\"1\",\"name\":\"files.list\",\"arguments\":{}}\n\n")
+			_, _ = io.WriteString(w, "data: {\"type\":\"tool_result\",\"id\":\"1\",\"name\":\"files.list\",\"ok\":true,\"summary\":\"12 files\",\"data\":null}\n\n")
+			_, _ = io.WriteString(w, "data: {\"type\":\"content\",\"delta\":\"There are 12 files in the inbox.\"}\n\n")
+			_, _ = io.WriteString(w, "data: {\"type\":\"done\",\"reply\":\"There are 12 files in the inbox.\",\"mode\":\"offline\",\"usage\":{}}\n\n")
 			return
 		}
 		http.NotFound(w, r)
@@ -433,7 +436,7 @@ func TestChatSendsAndShowsReplyAndActions(t *testing.T) {
 		"You",
 		"hola",
 		"ris",
-		"Hay 12 files en la bandeja.",
+		"There are 12 files in the inbox.",
 		"[ok] files.list: 12 files",
 		"Model mode: offline.",
 	)

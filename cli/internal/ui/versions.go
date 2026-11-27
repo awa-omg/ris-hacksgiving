@@ -11,10 +11,10 @@ import (
 )
 
 const (
-	versionDetailLines = 7
-	fieldLabelWidth    = 11
-	fieldBarWidth      = 20
-	versionsEmptyText  = "No versions yet. Press l to start a run with 2 rounds and 6 candidates per round."
+	fieldLabelWidth   = 11
+	fieldBarWidth     = 20
+	fieldLabelMax     = 18
+	versionsEmptyText = "No versions yet. Press l to start a run with 2 rounds and 6 candidates per round."
 )
 
 type versionsTab struct {
@@ -86,41 +86,39 @@ func (t versionsTab) View(theme style.Theme, width, rows int) []string {
 		return []string{theme.Muted(format.Truncate(versionsEmptyText, width))}
 	}
 	cursor := clamp(t.cursor, 0, len(items)-1)
+	detail := versionDetail(theme, items[cursor], width)
 	lines := []string{theme.Muted(format.Truncate(format.VersionsNote, width)), ""}
 	header, body := tableLines(format.VersionHeaders(), format.VersionRows(items), width)
-	visible := rows - len(lines) - 2 - versionDetailLines
+	visible := rows - len(lines) - 2 - len(detail)
 	start, end := window(len(body), cursor, visible)
 	lines = append(lines, "  "+theme.Strong(header))
 	for i := start; i < end; i++ {
 		lines = append(lines, cursorPrefix(theme, i == cursor)+body[i])
 	}
 	lines = append(lines, "")
-	return append(lines, versionDetail(theme, items[cursor], width)...)
+	return append(lines, detail...)
 }
 
 func versionDetail(theme style.Theme, v api.Version, width int) []string {
 	title := fmt.Sprintf("Version %s, %s, created %s", format.VersionLabel(v), format.VersionStatus(v.Status), format.Stamp(v.CreatedAt))
-	fields := []struct {
-		label string
-		value *float64
-	}{
-		{"Fecha", v.Fields.Date},
-		{"Proveedor", v.Fields.Vendor},
-		{"Cliente", v.Fields.Client},
-		{"Total", v.Fields.Total},
+	names := format.FieldNames(v.Fields)
+	labelWidth := fieldLabelWidth
+	for _, name := range names {
+		labelWidth = max(labelWidth, min(len(name)+1, fieldLabelMax))
 	}
 	lines := []string{theme.Strong(format.Truncate(title, width))}
-	for _, f := range fields {
-		text := format.Pad(format.Metric(f.value), 9) + format.Bar(f.value, fieldBarWidth)
-		lines = append(lines, theme.Muted(format.Pad(f.label, fieldLabelWidth))+format.Truncate(text, width-fieldLabelWidth))
+	for _, name := range names {
+		value := v.Fields[name]
+		text := format.Pad(format.Metric(&value), 9) + format.Bar(&value, fieldBarWidth)
+		lines = append(lines, theme.Muted(format.Pad(name, labelWidth))+format.Truncate(text, width-labelWidth))
 	}
-	lines = append(lines, theme.Muted(format.Pad("Prueba", fieldLabelWidth))+format.Truncate(format.TestSummary(v.Test), width-fieldLabelWidth))
+	lines = append(lines, theme.Muted(format.Pad("Test", labelWidth))+format.Truncate(format.TestSummary(v.Test), width-labelWidth))
 	execution := fmt.Sprintf("%s, %s, %s, validation with %s",
 		format.Count(v.Steps, "step", "steps"),
 		format.Count(v.LLMCalls, "model call", "model calls"),
 		format.Money(v.CostUSD),
 		format.Count(v.ValidationExamples, "example", "examples"),
 	)
-	lines = append(lines, theme.Muted(format.Pad("Execution", fieldLabelWidth))+format.Truncate(execution, width-fieldLabelWidth))
+	lines = append(lines, theme.Muted(format.Pad("Execution", labelWidth))+format.Truncate(execution, width-labelWidth))
 	return lines
 }

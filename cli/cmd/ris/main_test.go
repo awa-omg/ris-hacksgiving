@@ -300,7 +300,9 @@ func TestChatRequiresMessageAndJoinsWords(t *testing.T) {
 	url := serve(t, func(w http.ResponseWriter, r *http.Request) {
 		data, _ := io.ReadAll(r.Body)
 		sent.set(string(data))
-		writeJSON(w, 200, `{"reply":"Listo.","mode":"gateway","actions":[]}`)
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = io.WriteString(w, "data: {\"type\":\"content\",\"delta\":\"Done.\"}\n\n")
+		_, _ = io.WriteString(w, "data: {\"type\":\"done\",\"reply\":\"Done.\",\"mode\":\"gateway\",\"usage\":{}}\n\n")
 	})
 	env := map[string]string{"RSI_URL": url}
 
@@ -313,5 +315,5 @@ func TestChatRequiresMessageAndJoinsWords(t *testing.T) {
 	if !strings.Contains(sent.get(), `"message":"hola que tal"`) {
 		t.Errorf("mensaje enviado = %s", sent.get())
 	}
-	expectText(t, got.out, "Listo.", "Model mode: gateway.")
+	expectText(t, got.out, "Done.", "Model mode: gateway.")
 }

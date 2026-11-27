@@ -110,11 +110,11 @@ func TestVersionsKeepNullMetricsAsNil(t *testing.T) {
 	if improvement.Parent == nil || *improvement.Parent != 2 {
 		t.Errorf("parent de improvement = %v", improvement.Parent)
 	}
-	if improvement.MacroAccuracy != nil || improvement.ExactRate != nil || improvement.Fields.Date != nil {
+	if improvement.MacroAccuracy != nil || improvement.ExactRate != nil || improvement.Fields["date"] != 0 {
 		t.Errorf("null metrics must be nil: %+v", improvement)
 	}
-	if improvement.Fields.Vendor == nil || *improvement.Fields.Vendor != 0.9 {
-		t.Errorf("fields.vendor = %v", improvement.Fields.Vendor)
+	if improvement.Fields["vendor"] != 0.9 {
+		t.Errorf("fields.vendor = %v", improvement.Fields["vendor"])
 	}
 	if improvement.Test == nil || improvement.Test.Examples != 200 || improvement.Test.Interval95 == nil || *improvement.Test.Interval95.Lower != 0.3 {
 		t.Errorf("test = %+v", improvement.Test)
@@ -289,22 +289,28 @@ func TestVerifyAuditBroken(t *testing.T) {
 
 func TestChatSendsMessageAndReadsActions(t *testing.T) {
 	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost || r.URL.Path != "/api/chat" {
+		if r.Method != http.MethodPost || r.URL.Path != "/api/chat/stream" {
 			http.NotFound(w, r)
 			return
 		}
 		var body chatRequest
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Message != "how many files are there" {
-			reply(w, 400, `{"error":{"code":"invalid_request","message":"mensaje no recibido"}}`)
+			reply(w, 400, `{"error":{"code":"invalid_request","message":"message missing"}}`)
 			return
 		}
-		reply(w, 200, `{"reply":"Hay 12 files.","mode":"offline","actions":[{"name":"files.list","ok":true,"summary":"12 files"},{"name":"memory.write","ok":false,"summary":""}]}`)
+		w.Header().Set("Content-Type", "text/event-stream")
+		io.WriteString(w, "data: {\"type\":\"tool_call\",\"id\":\"1\",\"name\":\"files.list\",\"arguments\":{}}\n\n")
+		io.WriteString(w, "data: {\"type\":\"tool_result\",\"id\":\"1\",\"name\":\"files.list\",\"ok\":true,\"summary\":\"12 files\",\"data\":null}\n\n")
+		io.WriteString(w, "data: {\"type\":\"tool_call\",\"id\":\"2\",\"name\":\"memory.write\",\"arguments\":{}}\n\n")
+		io.WriteString(w, "data: {\"type\":\"tool_result\",\"id\":\"2\",\"name\":\"memory.write\",\"ok\":false,\"summary\":\"\"}\n\n")
+		io.WriteString(w, "data: {\"type\":\"content\",\"delta\":\"There are 12 files.\"}\n\n")
+		io.WriteString(w, "data: {\"type\":\"done\",\"reply\":\"There are 12 files.\",\"mode\":\"offline\",\"usage\":{}}\n\n")
 	})
 	out, err := c.Chat(context.Background(), "how many files are there")
 	if err != nil {
 		t.Fatalf("Chat: %v", err)
 	}
-	if out.Reply != "Hay 12 files." || out.Mode != "offline" || len(out.Actions) != 2 {
+	if out.Reply != "There are 12 files." || out.Mode != "offline" || len(out.Actions) != 2 {
 		t.Fatalf("Chat = %+v", out)
 	}
 	if !out.Actions[0].OK || out.Actions[1].OK || out.Actions[0].Summary != "12 files" {

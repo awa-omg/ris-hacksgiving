@@ -363,17 +363,23 @@ func TestChatPrintsReplyActionsAndMode(t *testing.T) {
 	env, out, _ := testEnv(t, func(w http.ResponseWriter, r *http.Request) {
 		data, _ := io.ReadAll(r.Body)
 		got = string(data)
-		reply(w, 200, `{"reply":"Hay 12 files en la bandeja.","mode":"offline","actions":[{"name":"files.list","ok":true,"summary":"12 files"},{"name":"memory.write","ok":false,"summary":""}]}`)
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = io.WriteString(w, "data: {\"type\":\"tool_call\",\"id\":\"1\",\"name\":\"files.list\",\"arguments\":{}}\n\n")
+		_, _ = io.WriteString(w, "data: {\"type\":\"tool_result\",\"id\":\"1\",\"name\":\"files.list\",\"ok\":true,\"summary\":\"12 files\",\"data\":null}\n\n")
+		_, _ = io.WriteString(w, "data: {\"type\":\"tool_call\",\"id\":\"2\",\"name\":\"memory.write\",\"arguments\":{}}\n\n")
+		_, _ = io.WriteString(w, "data: {\"type\":\"tool_result\",\"id\":\"2\",\"name\":\"memory.write\",\"ok\":false,\"summary\":\"\"}\n\n")
+		_, _ = io.WriteString(w, "data: {\"type\":\"content\",\"delta\":\"There are 12 files in the inbox.\"}\n\n")
+		_, _ = io.WriteString(w, "data: {\"type\":\"done\",\"reply\":\"There are 12 files in the inbox.\",\"mode\":\"offline\",\"usage\":{}}\n\n")
 	}, "")
 	if err := Chat(context.Background(), env, "how many files are there"); err != nil {
 		t.Fatalf("Chat: %v", err)
 	}
 	if !strings.Contains(got, `"message":"how many files are there"`) {
-		t.Errorf("cuerpo = %s", got)
+		t.Errorf("body = %s", got)
 	}
 	mustContain(t, out.String(),
-		"Hay 12 files en la bandeja.",
-		"Acciones:",
+		"There are 12 files in the inbox.",
+		"Actions:",
 		"[ok] files.list: 12 files",
 		"[error] memory.write",
 		"Model mode: offline.",
