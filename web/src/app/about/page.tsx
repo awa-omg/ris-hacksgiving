@@ -23,6 +23,9 @@ export default function Page() {
           <Link className="btn btn-ghost btn-small" href="/runs">
             See the run
           </Link>
+          <a className="btn btn-ghost btn-small" href="/demo.mp4">
+            Watch the 54s demo
+          </a>
         </div>
       </header>
 
