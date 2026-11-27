@@ -92,8 +92,8 @@ pub fn apply(spec: &Spec, operator: &Operator) -> Result<Spec, EvolveError> {
     match operator {
         Operator::AddAlias { field, pairs } => add_alias(&mut next.steps, field, pairs),
         Operator::AddPattern { field, label } => {
-            let normalize = extraction(spec, field)
-                .map_or(Normalizer::Text, |(_, normalize)| normalize);
+            let normalize =
+                extraction(spec, field).map_or(Normalizer::Text, |(_, normalize)| normalize);
             let tail = match normalize {
                 Normalizer::Money | Normalizer::Number => NUMBER_TAIL,
                 Normalizer::Text | Normalizer::Lower | Normalizer::Date => TEXT_TAIL,

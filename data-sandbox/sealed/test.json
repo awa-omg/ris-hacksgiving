@@ -1,0 +1,74 @@
+[
+  {
+    "id": "ex-0025",
+    "text": "Candidate: Candidate 26\nPosition: design\nGrade: Staff\nExperience: 12 years",
+    "truth": {
+      "role": "design",
+      "seniority": "staff",
+      "years": "12"
+    }
+  },
+  {
+    "id": "ex-0034",
+    "text": "Candidate: Candidate 35\nPosition: Data analyst\nGrade: Senior\nExperience: 8 years",
+    "truth": {
+      "role": "data",
+      "seniority": "senior",
+      "years": "8"
+    }
+  },
+  {
+    "id": "ex-0031",
+    "text": "Candidate: Candidate 32\nPosition: support\nGrade: Mid-level\nExperience: 4 years",
+    "truth": {
+      "role": "support",
+      "seniority": "mid",
+      "years": "4"
+    }
+  },
+  {
+    "id": "ex-0006",
+    "text": "Candidate: Candidate 7\nRole: Data analyst\nSeniority: Senior\nBackground: 8 years",
+    "truth": {
+      "role": "data",
+      "seniority": "senior",
+      "years": "8"
+    }
+  },
+  {
+    "id": "ex-0021",
+    "text": "Candidate: Candidate 22\nRole: design\nSeniority: Staff\nBackground: 12 years",
+    "truth": {
+      "role": "design",
+      "seniority": "staff",
+      "years": "12"
+    }
+  },
+  {
+    "id": "ex-0036",
+    "text": "Candidate: Candidate 37\nRole: Backend engineer\nSeniority: Junior\nBackground: 2 years",
+    "truth": {
+      "role": "backend",
+      "seniority": "junior",
+      "years": "2"
+    }
+  },
+  {
+    "id": "ex-0003",
+    "text": "Candidate: Candidate 4\nRole: support\nSeniority: Mid-level\nBackground: 4 years",
+    "truth": {
+      "role": "support",
+      "seniority": "mid",
+      "years": "4"
+    }
+  },
+  {
+    "id": "ex-0029",
+    "text": "Candidate: Candidate 30\nTeam: design\nLevel: Staff\nYears: 12 years",
+    "truth": {
+      "role": "design",
+      "seniority": "staff",
+      "years": "12"
+    }
+  }
+]

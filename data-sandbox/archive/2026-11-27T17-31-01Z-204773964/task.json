@@ -1,0 +1,24 @@
+{
+  "id": "support-triage",
+  "title": "Support ticket triage",
+  "instruction": "Read each support ticket and fill intent, priority, order_id and refund. Leave refund empty when the customer is not owed money.",
+  "fields": [
+    {
+      "name": "intent",
+      "kind": "lower"
+    },
+    {
+      "name": "priority",
+      "kind": "lower"
+    },
+    {
+      "name": "order_id",
+      "kind": "text"
+    },
+    {
+      "name": "refund",
+      "kind": "money"
+    }
+  ],
+  "source": "builtin"
+}

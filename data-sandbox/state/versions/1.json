@@ -1,0 +1,57 @@
+{
+  "id": 1,
+  "parent": null,
+  "name": "baseline",
+  "created_at": "2026-11-27T17:34:04Z",
+  "spec": {
+    "name": "baseline",
+    "steps": [
+      {
+        "op": "extract",
+        "field": "role",
+        "patterns": [
+          "(?im)^role[ \\t]*[:=][ \\t]*(.+)$"
+        ],
+        "normalize": "lower"
+      },
+      {
+        "op": "extract",
+        "field": "seniority",
+        "patterns": [
+          "(?im)^seniority[ \\t]*[:=][ \\t]*(.+)$"
+        ],
+        "normalize": "lower"
+      },
+      {
+        "op": "extract",
+        "field": "years",
+        "patterns": [
+          "(?im)^years[ \\t]*[:=][ \\t]*(.+)$"
+        ],
+        "normalize": "number"
+      }
+    ]
+  },
+  "metrics": {
+    "macro_accuracy": 0.166667,
+    "exact_rate": 0.0,
+    "fields": {
+      "role": 0.0,
+      "seniority": 0.125,
+      "years": 0.375
+    },
+    "steps": 3,
+    "llm_calls": 0,
+    "cost_usd": 0.0,
+    "validation_examples": 8,
+    "test": {
+      "examples": 8,
+      "macro_accuracy": 0.25,
+      "exact_rate": 0.0,
+      "interval_95": {
+        "lower": 0.076912,
+        "upper": 0.585296
+      }
+    }
+  }
+}

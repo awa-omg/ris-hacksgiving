@@ -1,0 +1,59 @@
+{
+  "id": 1,
+  "parent": null,
+  "name": "baseline",
+  "created_at": "2026-11-27T17:31:01Z",
+  "spec": {
+    "name": "baseline",
+    "steps": [
+      {
+        "op": "extract",
+        "field": "intent",
+        "patterns": [
+          "(?im)^intent[ \\t]*[:=][ \\t]*(.+)$"
+        ],
+        "normalize": "lower"
+      },
+      {
+        "op": "extract",
+        "field": "priority",
+        "patterns": [
+          "(?im)^priority[ \\t]*[:=][ \\t]*(.+)$"
+        ],
+        "normalize": "lower"
+      },
+      {
+        "op": "extract",
+        "field": "order_id",
+        "patterns": [
+          "(?im)^order[ \\t]*[:=][ \\t]*(.+)$",
+          "(?im)^order[ \\t]+id[ \\t]*[:=][ \\t]*(.+)$"
+        ],
+        "normalize": "text"
+      },
+      {
+        "op": "extract",
+        "field": "refund",
+        "patterns": [
+          "(?im)^refund[ \\t]*[:=][ \\t]*(.+)$"
+        ],
+        "normalize": "money"
+      }
+    ]
+  },
+  "metrics": {
+    "macro_accuracy": 0.3,
+    "exact_rate": 0.0,
+    "fields": {
+      "intent": 0.0,
+      "order_id": 0.275,
+      "priority": 0.075,
+      "refund": 0.85
+    },
+    "steps": 4,
+    "llm_calls": 0,
+    "cost_usd": 0.0,
+    "validation_examples": 40,
+    "test": null
+  }
+}

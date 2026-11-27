@@ -1,0 +1,70 @@
+{
+  "id": 7,
+  "parent": 6,
+  "name": "seniority alias (1)",
+  "created_at": "2026-11-27T17:34:28Z",
+  "spec": {
+    "name": "baseline",
+    "steps": [
+      {
+        "op": "extract",
+        "field": "role",
+        "patterns": [
+          "(?m)^Team[ \\t]*:?[ \\t]*(.+)$",
+          "(?m)^Position[ \\t]*:?[ \\t]*(.+)$",
+          "(?im)^role[ \\t]*[:=][ \\t]*(.+)$"
+        ],
+        "normalize": "lower"
+      },
+      {
+        "op": "extract",
+        "field": "seniority",
+        "patterns": [
+          "(?m)^Grade[ \\t]*:?[ \\t]*(.+)$",
+          "(?im)^seniority[ \\t]*[:=][ \\t]*(.+)$"
+        ],
+        "normalize": "lower"
+      },
+      {
+        "op": "extract",
+        "field": "years",
+        "patterns": [
+          "(?m)^Experience[ \\t]*:?[ \\t]*([0-9][0-9.,]*)",
+          "(?im)^years[ \\t]*[:=][ \\t]*(.+)$"
+        ],
+        "normalize": "number"
+      },
+      {
+        "op": "lookup",
+        "field": "role",
+        "table": {
+          "backend engineer": "backend",
+          "data analyst": "data"
+        },
+        "fuzzy": 0.6
+      },
+      {
+        "op": "lookup",
+        "field": "seniority",
+        "table": {
+          "mid level": "mid"
+        },
+        "fuzzy": 0.6
+      }
+    ]
+  },
+  "metrics": {
+    "macro_accuracy": 0.833333,
+    "exact_rate": 0.5,
+    "fields": {
+      "role": 1.0,
+      "seniority": 0.625,
+      "years": 0.875
+    },
+    "steps": 5,
+    "llm_calls": 1,
+    "cost_usd": 0.000431,
+    "validation_examples": 8,
+    "test": null
+  }
+}

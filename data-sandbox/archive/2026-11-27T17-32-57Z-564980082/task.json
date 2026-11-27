@@ -1,0 +1,24 @@
+{
+  "id": "candidate-screening",
+  "title": "Candidate screening",
+  "instruction": "Read each candidate note and fill role, seniority, years and remote. Use lowercase labels for role, seniority and remote, and the number of years as an integer.",
+  "fields": [
+    {
+      "name": "role",
+      "kind": "lower"
+    },
+    {
+      "name": "seniority",
+      "kind": "lower"
+    },
+    {
+      "name": "years",
+      "kind": "number"
+    },
+    {
+      "name": "remote",
+      "kind": "lower"
+    }
+  ],
+  "source": "intake"
+}

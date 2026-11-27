@@ -1,0 +1,695 @@
+{
+  "id": "run-0001",
+  "status": "finished",
+  "started_at": "2026-11-27T17:32:57Z",
+  "finished_at": "2026-11-27T17:34:00Z",
+  "error": null,
+  "baseline_version": 1,
+  "rounds": [
+    {
+      "index": 1,
+      "candidates": [
+        {
+          "id": "r1-c1",
+          "label": "role pattern: Position",
+          "macro_accuracy": 0.333333,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.00176365,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r1-c2",
+          "label": "role pattern: Team",
+          "macro_accuracy": 0.333333,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.00176365,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r1-c3",
+          "label": "seniority pattern: Grade",
+          "macro_accuracy": 0.333333,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.00176365,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r1-c4",
+          "label": "seniority pattern: Level",
+          "macro_accuracy": 0.5,
+          "delta": 0.166667,
+          "llm_calls": 1,
+          "cost_usd": 0.00176365,
+          "decision": "accepted",
+          "reason": "validation gain +0.1667 meets the minimum of 0.01"
+        },
+        {
+          "id": "r1-c5",
+          "label": "years pattern: Experience",
+          "macro_accuracy": 0.333333,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.00176365,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r1-c6",
+          "label": "years pattern: Years",
+          "macro_accuracy": 0.333333,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.00176365,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r1-c7",
+          "label": "role alias (2)",
+          "macro_accuracy": 0.416667,
+          "delta": 0.08333400000000002,
+          "llm_calls": 1,
+          "cost_usd": 0.00176365,
+          "decision": "rejected",
+          "reason": "another candidate in this round scored higher"
+        },
+        {
+          "id": "r1-c8",
+          "label": "role alias (2)",
+          "macro_accuracy": 0.5,
+          "delta": 0.166667,
+          "llm_calls": 1,
+          "cost_usd": 0.00176365,
+          "decision": "rejected",
+          "reason": "another candidate in this round scored higher"
+        }
+      ],
+      "accepted_version": 2
+    },
+    {
+      "index": 2,
+      "candidates": [
+        {
+          "id": "r2-c1",
+          "label": "role pattern: Position",
+          "macro_accuracy": 0.5,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.00075205,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r2-c2",
+          "label": "role pattern: Team",
+          "macro_accuracy": 0.5,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.00075205,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r2-c3",
+          "label": "seniority pattern: Grade",
+          "macro_accuracy": 0.5,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.00075205,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r2-c4",
+          "label": "years pattern: Experience",
+          "macro_accuracy": 0.5,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.00075205,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r2-c5",
+          "label": "role alias (2)",
+          "macro_accuracy": 0.583333,
+          "delta": 0.08333299999999999,
+          "llm_calls": 1,
+          "cost_usd": 0.00075205,
+          "decision": "rejected",
+          "reason": "another candidate in this round scored higher"
+        },
+        {
+          "id": "r2-c6",
+          "label": "seniority alias (2)",
+          "macro_accuracy": 0.5,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.00075205,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r2-c7",
+          "label": "role alias (2)",
+          "macro_accuracy": 0.666667,
+          "delta": 0.166667,
+          "llm_calls": 1,
+          "cost_usd": 0.00075205,
+          "decision": "accepted",
+          "reason": "validation gain +0.1667 meets the minimum of 0.01"
+        }
+      ],
+      "accepted_version": 3
+    },
+    {
+      "index": 3,
+      "candidates": [
+        {
+          "id": "r3-c1",
+          "label": "role pattern: Position",
+          "macro_accuracy": 0.666667,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0006824,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r3-c2",
+          "label": "role pattern: Team",
+          "macro_accuracy": 0.833333,
+          "delta": 0.16666599999999998,
+          "llm_calls": 1,
+          "cost_usd": 0.0006824,
+          "decision": "accepted",
+          "reason": "validation gain +0.1667 meets the minimum of 0.01"
+        },
+        {
+          "id": "r3-c3",
+          "label": "seniority pattern: Grade",
+          "macro_accuracy": 0.666667,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0006824,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r3-c4",
+          "label": "years pattern: Experience",
+          "macro_accuracy": 0.666667,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0006824,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r3-c5",
+          "label": "seniority alias (1)",
+          "macro_accuracy": 0.666667,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0006824,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r3-c6",
+          "label": "years pattern: Background",
+          "macro_accuracy": 0.833333,
+          "delta": 0.16666599999999998,
+          "llm_calls": 1,
+          "cost_usd": 0.0006824,
+          "decision": "rejected",
+          "reason": "another candidate in this round scored higher"
+        },
+        {
+          "id": "r3-c7",
+          "label": "role pattern: Level",
+          "macro_accuracy": 0.666667,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0006824,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r3-c8",
+          "label": "years pattern: Role",
+          "macro_accuracy": 0.666667,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0006824,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        }
+      ],
+      "accepted_version": 4
+    },
+    {
+      "index": 4,
+      "candidates": [
+        {
+          "id": "r4-c1",
+          "label": "role pattern: Position",
+          "macro_accuracy": 0.833333,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0005464500000000001,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r4-c2",
+          "label": "seniority pattern: Grade",
+          "macro_accuracy": 0.833333,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0005464500000000001,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r4-c3",
+          "label": "years pattern: Experience",
+          "macro_accuracy": 0.833333,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0005464500000000001,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r4-c4",
+          "label": "seniority alias (1)",
+          "macro_accuracy": 0.833333,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0005464500000000001,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r4-c5",
+          "label": "number validator on years",
+          "macro_accuracy": 0.833333,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0005464500000000001,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r4-c6",
+          "label": "years pattern: Background",
+          "macro_accuracy": 1.0,
+          "delta": 0.166667,
+          "llm_calls": 1,
+          "cost_usd": 0.0005464500000000001,
+          "decision": "accepted",
+          "reason": "validation gain +0.1667 meets the minimum of 0.01"
+        },
+        {
+          "id": "r4-c7",
+          "label": "years pattern: Role",
+          "macro_accuracy": 0.833333,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0005464500000000001,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        }
+      ],
+      "accepted_version": 5
+    },
+    {
+      "index": 5,
+      "candidates": [
+        {
+          "id": "r5-c1",
+          "label": "role pattern: Position",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0014853499999999999,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r5-c2",
+          "label": "seniority pattern: Grade",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0014853499999999999,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r5-c3",
+          "label": "years pattern: Experience",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0014853499999999999,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r5-c4",
+          "label": "seniority alias (1)",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0014853499999999999,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r5-c5",
+          "label": "non_empty validator on role",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0014853499999999999,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r5-c6",
+          "label": "non_empty validator on seniority",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0014853499999999999,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r5-c7",
+          "label": "number validator on years",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0014853499999999999,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r5-c8",
+          "label": "role pattern: Candidate",
+          "macro_accuracy": 0.666667,
+          "delta": -0.333333,
+          "llm_calls": 1,
+          "cost_usd": 0.0014853499999999999,
+          "decision": "rejected",
+          "reason": "validation gain -0.3333 is below the minimum of 0.01"
+        }
+      ],
+      "accepted_version": null
+    },
+    {
+      "index": 6,
+      "candidates": [
+        {
+          "id": "r6-c1",
+          "label": "role pattern: Position",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 2,
+          "cost_usd": 0.0029710500000000003,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r6-c2",
+          "label": "seniority pattern: Grade",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 2,
+          "cost_usd": 0.0029710500000000003,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r6-c3",
+          "label": "seniority alias (1)",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 2,
+          "cost_usd": 0.0029710500000000003,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r6-c4",
+          "label": "years pattern: Experience",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 2,
+          "cost_usd": 0.0029710500000000003,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r6-c5",
+          "label": "role pattern: Candidate",
+          "macro_accuracy": 0.666667,
+          "delta": -0.333333,
+          "llm_calls": 2,
+          "cost_usd": 0.0029710500000000003,
+          "decision": "rejected",
+          "reason": "validation gain -0.3333 is below the minimum of 0.01"
+        },
+        {
+          "id": "r6-c6",
+          "label": "years pattern: Candidate",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 2,
+          "cost_usd": 0.0029710500000000003,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r6-c7",
+          "label": "reorder years patterns",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 2,
+          "cost_usd": 0.0029710500000000003,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r6-c8",
+          "label": "non_empty validator on role",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 2,
+          "cost_usd": 0.0029710500000000003,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        }
+      ],
+      "accepted_version": null
+    },
+    {
+      "index": 7,
+      "candidates": [
+        {
+          "id": "r7-c1",
+          "label": "role pattern: Position",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0010933499999999999,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r7-c2",
+          "label": "seniority pattern: Grade",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0010933499999999999,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r7-c3",
+          "label": "years pattern: Experience",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0010933499999999999,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r7-c4",
+          "label": "role alias (4)",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0010933499999999999,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r7-c5",
+          "label": "seniority alias (1)",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0010933499999999999,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r7-c6",
+          "label": "number validator on years",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0010933499999999999,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r7-c7",
+          "label": "role pattern: Candidate",
+          "macro_accuracy": 0.666667,
+          "delta": -0.333333,
+          "llm_calls": 1,
+          "cost_usd": 0.0010933499999999999,
+          "decision": "rejected",
+          "reason": "validation gain -0.3333 is below the minimum of 0.01"
+        },
+        {
+          "id": "r7-c8",
+          "label": "years pattern: Candidate",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 1,
+          "cost_usd": 0.0010933499999999999,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        }
+      ],
+      "accepted_version": null
+    },
+    {
+      "index": 8,
+      "candidates": [
+        {
+          "id": "r8-c1",
+          "label": "role pattern: Position",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 2,
+          "cost_usd": 0.0039270500000000005,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r8-c2",
+          "label": "years pattern: Experience",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 2,
+          "cost_usd": 0.0039270500000000005,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r8-c3",
+          "label": "seniority alias (1)",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 2,
+          "cost_usd": 0.0039270500000000005,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r8-c4",
+          "label": "seniority pattern: Grade",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 2,
+          "cost_usd": 0.0039270500000000005,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r8-c5",
+          "label": "role pattern: Candidate",
+          "macro_accuracy": 0.666667,
+          "delta": -0.333333,
+          "llm_calls": 2,
+          "cost_usd": 0.0039270500000000005,
+          "decision": "rejected",
+          "reason": "validation gain -0.3333 is below the minimum of 0.01"
+        },
+        {
+          "id": "r8-c6",
+          "label": "years pattern: Candidate",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 2,
+          "cost_usd": 0.0039270500000000005,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r8-c7",
+          "label": "reorder years patterns",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 2,
+          "cost_usd": 0.0039270500000000005,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        },
+        {
+          "id": "r8-c8",
+          "label": "non_empty validator on role",
+          "macro_accuracy": 1.0,
+          "delta": 0.0,
+          "llm_calls": 2,
+          "cost_usd": 0.0039270500000000005,
+          "decision": "rejected",
+          "reason": "validation gain +0.0000 is below the minimum of 0.01"
+        }
+      ],
+      "accepted_version": null
+    }
+  ],
+  "final": {
+    "active_version": 5,
+    "validation": {
+      "baseline": 0.333333,
+      "active": 1.0
+    },
+    "test": {
+      "baseline_macro_accuracy": 0.416667,
+      "active_macro_accuracy": 0.666667,
+      "active_exact_rate": 0.5,
+      "interval_95": {
+        "lower": 0.250436,
+        "upper": 0.919597
+      },
+      "examples": 4
+    }
+  }
+}

@@ -1,0 +1,82 @@
+[
+  {
+    "id": "ex-0030",
+    "text": "Candidate: Candidate 31\nRole: Data analyst\nSeniority: Senior\nBackground: 8 years\nOffice: Remote (EU)",
+    "truth": {
+      "remote": "yes",
+      "role": "data",
+      "seniority": "senior",
+      "years": "8"
+    }
+  },
+  {
+    "id": "ex-0022",
+    "text": "Candidate: Candidate 23\nPosition: Data analyst\nGrade: Senior\nExperience: 8 years\nLocation: On-site",
+    "truth": {
+      "remote": "no",
+      "role": "data",
+      "seniority": "senior",
+      "years": "8"
+    }
+  },
+  {
+    "id": "ex-0009",
+    "text": "Candidate: Candidate 10\nRole: design\nSeniority: Staff\nBackground: 12 years\nOffice: Remote (EU)",
+    "truth": {
+      "remote": "yes",
+      "role": "design",
+      "seniority": "staff",
+      "years": "12"
+    }
+  },
+  {
+    "id": "ex-0003",
+    "text": "Candidate: Candidate 4\nRole: support\nSeniority: Mid-level\nBackground: 4 years\nOffice: Remote (EU)",
+    "truth": {
+      "remote": "yes",
+      "role": "support",
+      "seniority": "mid",
+      "years": "4"
+    }
+  },
+  {
+    "id": "ex-0007",
+    "text": "Candidate: Candidate 8\nPosition: support\nGrade: Mid-level\nExperience: 4 years\nLocation: On-site",
+    "truth": {
+      "remote": "no",
+      "role": "support",
+      "seniority": "mid",
+      "years": "4"
+    }
+  },
+  {
+    "id": "ex-0028",
+    "text": "Candidate: Candidate 29\nPosition: Backend engineer\nGrade: Junior\nExperience: 2 years\nLocation: On-site",
+    "truth": {
+      "remote": "no",
+      "role": "backend",
+      "seniority": "junior",
+      "years": "2"
+    }
+  },
+  {
+    "id": "ex-0032",
+    "text": "Candidate: Candidate 33\nTeam: Backend engineer\nLevel: Junior\nYears: 2 years\nWork mode: Hybrid, two days",
+    "truth": {
+      "remote": "hybrid",
+      "role": "backend",
+      "seniority": "junior",
+      "years": "2"
+    }
+  },
+  {
+    "id": "ex-0034",
+    "text": "Candidate: Candidate 35\nPosition: Data analyst\nGrade: Senior\nExperience: 8 years\nLocation: On-site",
+    "truth": {
+      "remote": "no",
+      "role": "data",
+      "seniority": "senior",
+      "years": "8"
+    }
+  }
+]

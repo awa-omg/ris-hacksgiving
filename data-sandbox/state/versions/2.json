@@ -1,0 +1,50 @@
+{
+  "id": 2,
+  "parent": 1,
+  "name": "years pattern: Experience",
+  "created_at": "2026-11-27T17:34:07Z",
+  "spec": {
+    "name": "baseline",
+    "steps": [
+      {
+        "op": "extract",
+        "field": "role",
+        "patterns": [
+          "(?im)^role[ \\t]*[:=][ \\t]*(.+)$"
+        ],
+        "normalize": "lower"
+      },
+      {
+        "op": "extract",
+        "field": "seniority",
+        "patterns": [
+          "(?im)^seniority[ \\t]*[:=][ \\t]*(.+)$"
+        ],
+        "normalize": "lower"
+      },
+      {
+        "op": "extract",
+        "field": "years",
+        "patterns": [
+          "(?m)^Experience[ \\t]*:?[ \\t]*([0-9][0-9.,]*)",
+          "(?im)^years[ \\t]*[:=][ \\t]*(.+)$"
+        ],
+        "normalize": "number"
+      }
+    ]
+  },
+  "metrics": {
+    "macro_accuracy": 0.333333,
+    "exact_rate": 0.0,
+    "fields": {
+      "role": 0.0,
+      "seniority": 0.125,
+      "years": 0.875
+    },
+    "steps": 3,
+    "llm_calls": 1,
+    "cost_usd": 0.0006568500000000001,
+    "validation_examples": 8,
+    "test": null
+  }
+}

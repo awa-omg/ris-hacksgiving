@@ -136,8 +136,8 @@ fn build_messages(context: &ProposalContext<'_>) -> Result<Vec<Message>, EvolveE
 fn field_table(spec: &Spec) -> String {
     let mut lines = Vec::new();
     for field in spec.fields() {
-        let (normalize, rule) = extraction(spec, &field)
-            .map_or(("text", "non_empty"), |(_, normalize)| {
+        let (normalize, rule) =
+            extraction(spec, &field).map_or(("text", "non_empty"), |(_, normalize)| {
                 let rule = match normalize {
                     Normalizer::Money => Rule::MoneyPositive,
                     Normalizer::Date => Rule::IsoDate,

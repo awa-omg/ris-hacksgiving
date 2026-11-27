@@ -97,8 +97,17 @@ pub fn deterministic_operators(
             }
         }
     }
-    operators.extend(missing_validators(spec));
-    operators.extend(reorders(spec, train)?);
+    let known: BTreeSet<String> = labels.values().flatten().cloned().collect();
+    for field in &fields {
+        if blind_needed(train, &report.indices(field), field, spec) {
+            if let Some(label) = blind_labels(train, &report.indices(field), &known) {
+                operators.push(Operator::AddPattern {
+                    field: field.clone(),
+                    label,
+                });
+            }
+        }
+    }
     for field in &fields {
         if let Some(list) = pairs.get(field) {
             operators.extend(list.iter().map(|pair| Operator::AddAlias {
@@ -117,7 +126,59 @@ pub fn deterministic_operators(
             }));
         }
     }
+    operators.extend(reorders(spec, train)?);
+    operators.extend(missing_validators(spec));
     Ok(operators)
+}
+
+fn blind_needed(train: &[Example], indices: &[usize], field: &Field, spec: &Spec) -> bool {
+    let Some(program) = extraction_program(spec, field).ok().flatten() else {
+        return false;
+    };
+    if indices.is_empty() {
+        return false;
+    }
+    let missing = indices
+        .iter()
+        .filter_map(|index| train.get(*index))
+        .filter(|example| program.run(&example.text).get(field).is_none())
+        .count();
+    missing * 2 >= indices.len()
+}
+
+fn blind_labels(train: &[Example], indices: &[usize], known: &BTreeSet<String>) -> Option<String> {
+    let mut columns: BTreeMap<String, BTreeMap<String, usize>> = BTreeMap::new();
+    for index in indices {
+        let Some(example) = train.get(*index) else {
+            continue;
+        };
+        for line in example.text.lines() {
+            let Some((label, value)) = line.split_once(':') else {
+                continue;
+            };
+            let label = label.trim();
+            let value = value.trim();
+            if !usable_label(label) || value.is_empty() || known.contains(label) {
+                continue;
+            }
+            *columns
+                .entry(label.to_owned())
+                .or_default()
+                .entry(value.to_lowercase())
+                .or_default() += 1;
+        }
+    }
+    let mut ranked: Vec<(usize, String)> = columns
+        .into_iter()
+        .filter_map(|(label, values)| {
+            let total: usize = values.values().sum();
+            let distinct = values.len();
+            let categorical = (2..=8).contains(&distinct) && total >= 3;
+            categorical.then_some((total - distinct, label))
+        })
+        .collect();
+    ranked.sort_by(|left, right| right.0.cmp(&left.0).then_with(|| left.1.cmp(&right.1)));
+    ranked.into_iter().next().map(|(_, label)| label)
 }
 
 fn usable_label(label: &str) -> bool {

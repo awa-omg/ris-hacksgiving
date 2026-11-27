@@ -18,7 +18,6 @@ const SAMPLE_FIELDS: TaskField[] = [
   { name: "role", kind: "lower" },
   { name: "seniority", kind: "lower" },
   { name: "years", kind: "number" },
-  { name: "remote", kind: "lower" },
 ];
 
 function sampleExamples(): IntakeExample[] {
@@ -34,35 +33,26 @@ function sampleExamples(): IntakeExample[] {
     ["Senior", "senior", "8"],
     ["Staff", "staff", "12"],
   ];
-  const places: Array<[string, string]> = [
-    ["Remote (EU)", "yes"],
-    ["Hybrid, two days", "hybrid"],
-    ["On-site", "no"],
-  ];
   const roleLabels: Array<[string]> = [["Role"], ["Position"], ["Team"]];
   const levelLabels: Array<[string]> = [["Level"], ["Seniority"], ["Grade"]];
   const yearsLabels: Array<[string]> = [["Experience"], ["Years"], ["Background"]];
-  const placeLabels: Array<[string]> = [["Location"], ["Work mode"], ["Office"]];
   const examples: IntakeExample[] = [];
-  for (let index = 0; index < 24; index += 1) {
+  for (let index = 0; index < 40; index += 1) {
     const role = roles[index % roles.length] ?? roles[0];
     const level = levels[(index * 3) % levels.length] ?? levels[0];
-    const place = places[(index * 5) % places.length] ?? places[0];
-    if (!role || !level || !place) continue;
+    if (!role || !level) continue;
     const roleLabel = roleLabels[index % roleLabels.length]?.[0] ?? "Role";
     const levelLabel = levelLabels[(index + 1) % levelLabels.length]?.[0] ?? "Level";
     const yearsLabel = yearsLabels[(index + 2) % yearsLabels.length]?.[0] ?? "Experience";
-    const placeLabel = placeLabels[(index + 2) % placeLabels.length]?.[0] ?? "Location";
     const text = [
       `Candidate: Candidate ${index + 1}`,
       `${roleLabel}: ${index % 2 === 0 ? role[0] : role[1]}`,
       `${levelLabel}: ${level[0]}`,
       `${yearsLabel}: ${level[2]} years`,
-      `${placeLabel}: ${place[0]}`,
     ].join("\n");
     examples.push({
       text,
-      truth: { role: role[1], seniority: level[1], years: level[2], remote: place[1] },
+      truth: { role: role[1], seniority: level[1], years: level[2] },
     });
   }
   return examples;
@@ -70,7 +60,7 @@ function sampleExamples(): IntakeExample[] {
 
 const SAMPLE_TITLE = "Candidate screening";
 const SAMPLE_INSTRUCTION =
-  "Read each candidate note and fill role, seniority, years and remote. Use lowercase labels for role, seniority and remote, and the number of years as an integer.";
+  "Read each candidate note and fill role, seniority and years of experience. Use lowercase labels for role and seniority, and the number of years as an integer.";
 
 type Parsed = { examples: IntakeExample[]; error: string | null };
 
@@ -107,7 +97,7 @@ export function BuildView() {
   const [instruction, setInstruction] = useState(SAMPLE_INSTRUCTION);
   const [fields, setFields] = useState<TaskField[]>(SAMPLE_FIELDS);
   const [raw, setRaw] = useState(() => sampleExamples().map((example) => JSON.stringify(example)).join("\n"));
-  const [rounds, setRounds] = useState(6);
+  const [rounds, setRounds] = useState(8);
   const [candidates, setCandidates] = useState(8);
   const [submitting, setSubmitting] = useState(false);
   const [resetting, setResetting] = useState(false);

@@ -1,0 +1,33 @@
+{
+  "name": "support-triage",
+  "seed": 0,
+  "generator": "rsi-gen 0.1.0",
+  "splits": {
+    "inbox": 0,
+    "sealed_test": 200,
+    "train": 60,
+    "validation": 40
+  },
+  "files": [
+    {
+      "path": "eval/train.json",
+      "bytes": 23093,
+      "sha256": "9d966e8b0fb5321caf3263aee1c91c83741e4e1d07a678b1d45f40a0d029f83c"
+    },
+    {
+      "path": "eval/validation.json",
+      "bytes": 15084,
+      "sha256": "d5cd0b9de791533c6ab8e2beff1bdb2072a5bcef3a047a9a926494b18133ebec"
+    },
+    {
+      "path": "sealed/test.json",
+      "bytes": 76361,
+      "sha256": "9ccc38c394d3f722eb6aed6326120f7b45ecd6c59deac62730b66b53dabf3ea5"
+    },
+    {
+      "path": "task.json",
+      "bytes": 493,
+      "sha256": "3c16c709bb992923b58b06002d388603a2fff056a2219f39158a5ab2807b9ee4"
+    }
+  ]
+}

@@ -1,0 +1,242 @@
+[
+  {
+    "id": "ex-0025",
+    "text": "Candidate: Candidate 26\nPosition: design\nGrade: Staff\nExperience: 12 years\nLocation: On-site",
+    "truth": {
+      "remote": "no",
+      "role": "design",
+      "seniority": "staff",
+      "years": "12"
+    }
+  },
+  {
+    "id": "ex-0018",
+    "text": "Candidate: Candidate 19\nRole: Data analyst\nSeniority: Senior\nBackground: 8 years\nOffice: Remote (EU)",
+    "truth": {
+      "remote": "yes",
+      "role": "data",
+      "seniority": "senior",
+      "years": "8"
+    }
+  },
+  {
+    "id": "ex-0019",
+    "text": "Candidate: Candidate 20\nPosition: support\nGrade: Mid-level\nExperience: 4 years\nLocation: On-site",
+    "truth": {
+      "remote": "no",
+      "role": "support",
+      "seniority": "mid",
+      "years": "4"
+    }
+  },
+  {
+    "id": "ex-0000",
+    "text": "Candidate: Candidate 1\nRole: Backend engineer\nSeniority: Junior\nBackground: 2 years\nOffice: Remote (EU)",
+    "truth": {
+      "remote": "yes",
+      "role": "backend",
+      "seniority": "junior",
+      "years": "2"
+    }
+  },
+  {
+    "id": "ex-0017",
+    "text": "Candidate: Candidate 18\nTeam: design\nLevel: Staff\nYears: 12 years\nWork mode: Hybrid, two days",
+    "truth": {
+      "remote": "hybrid",
+      "role": "design",
+      "seniority": "staff",
+      "years": "12"
+    }
+  },
+  {
+    "id": "ex-0033",
+    "text": "Candidate: Candidate 34\nRole: design\nSeniority: Staff\nBackground: 12 years\nOffice: Remote (EU)",
+    "truth": {
+      "remote": "yes",
+      "role": "design",
+      "seniority": "staff",
+      "years": "12"
+    }
+  },
+  {
+    "id": "ex-0020",
+    "text": "Candidate: Candidate 21\nTeam: Backend engineer\nLevel: Junior\nYears: 2 years\nWork mode: Hybrid, two days",
+    "truth": {
+      "remote": "hybrid",
+      "role": "backend",
+      "seniority": "junior",
+      "years": "2"
+    }
+  },
+  {
+    "id": "ex-0023",
+    "text": "Candidate: Candidate 24\nTeam: support\nLevel: Mid-level\nYears: 4 years\nWork mode: Hybrid, two days",
+    "truth": {
+      "remote": "hybrid",
+      "role": "support",
+      "seniority": "mid",
+      "years": "4"
+    }
+  },
+  {
+    "id": "ex-0029",
+    "text": "Candidate: Candidate 30\nTeam: design\nLevel: Staff\nYears: 12 years\nWork mode: Hybrid, two days",
+    "truth": {
+      "remote": "hybrid",
+      "role": "design",
+      "seniority": "staff",
+      "years": "12"
+    }
+  },
+  {
+    "id": "ex-0012",
+    "text": "Candidate: Candidate 13\nRole: Backend engineer\nSeniority: Junior\nBackground: 2 years\nOffice: Remote (EU)",
+    "truth": {
+      "remote": "yes",
+      "role": "backend",
+      "seniority": "junior",
+      "years": "2"
+    }
+  },
+  {
+    "id": "ex-0026",
+    "text": "Candidate: Candidate 27\nTeam: Data analyst\nLevel: Senior\nYears: 8 years\nWork mode: Hybrid, two days",
+    "truth": {
+      "remote": "hybrid",
+      "role": "data",
+      "seniority": "senior",
+      "years": "8"
+    }
+  },
+  {
+    "id": "ex-0021",
+    "text": "Candidate: Candidate 22\nRole: design\nSeniority: Staff\nBackground: 12 years\nOffice: Remote (EU)",
+    "truth": {
+      "remote": "yes",
+      "role": "design",
+      "seniority": "staff",
+      "years": "12"
+    }
+  },
+  {
+    "id": "ex-0014",
+    "text": "Candidate: Candidate 15\nTeam: Data analyst\nLevel: Senior\nYears: 8 years\nWork mode: Hybrid, two days",
+    "truth": {
+      "remote": "hybrid",
+      "role": "data",
+      "seniority": "senior",
+      "years": "8"
+    }
+  },
+  {
+    "id": "ex-0008",
+    "text": "Candidate: Candidate 9\nTeam: Backend engineer\nLevel: Junior\nYears: 2 years\nWork mode: Hybrid, two days",
+    "truth": {
+      "remote": "hybrid",
+      "role": "backend",
+      "seniority": "junior",
+      "years": "2"
+    }
+  },
+  {
+    "id": "ex-0015",
+    "text": "Candidate: Candidate 16\nRole: support\nSeniority: Mid-level\nBackground: 4 years\nOffice: Remote (EU)",
+    "truth": {
+      "remote": "yes",
+      "role": "support",
+      "seniority": "mid",
+      "years": "4"
+    }
+  },
+  {
+    "id": "ex-0013",
+    "text": "Candidate: Candidate 14\nPosition: design\nGrade: Staff\nExperience: 12 years\nLocation: On-site",
+    "truth": {
+      "remote": "no",
+      "role": "design",
+      "seniority": "staff",
+      "years": "12"
+    }
+  },
+  {
+    "id": "ex-0037",
+    "text": "Candidate: Candidate 38\nPosition: design\nGrade: Staff\nExperience: 12 years\nLocation: On-site",
+    "truth": {
+      "remote": "no",
+      "role": "design",
+      "seniority": "staff",
+      "years": "12"
+    }
+  },
+  {
+    "id": "ex-0010",
+    "text": "Candidate: Candidate 11\nPosition: Data analyst\nGrade: Senior\nExperience: 8 years\nLocation: On-site",
+    "truth": {
+      "remote": "no",
+      "role": "data",
+      "seniority": "senior",
+      "years": "8"
+    }
+  },
+  {
+    "id": "ex-0011",
+    "text": "Candidate: Candidate 12\nTeam: support\nLevel: Mid-level\nYears: 4 years\nWork mode: Hybrid, two days",
+    "truth": {
+      "remote": "hybrid",
+      "role": "support",
+      "seniority": "mid",
+      "years": "4"
+    }
+  },
+  {
+    "id": "ex-0027",
+    "text": "Candidate: Candidate 28\nRole: support\nSeniority: Mid-level\nBackground: 4 years\nOffice: Remote (EU)",
+    "truth": {
+      "remote": "yes",
+      "role": "support",
+      "seniority": "mid",
+      "years": "4"
+    }
+  },
+  {
+    "id": "ex-0002",
+    "text": "Candidate: Candidate 3\nTeam: Data analyst\nLevel: Senior\nYears: 8 years\nWork mode: Hybrid, two days",
+    "truth": {
+      "remote": "hybrid",
+      "role": "data",
+      "seniority": "senior",
+      "years": "8"
+    }
+  },
+  {
+    "id": "ex-0016",
+    "text": "Candidate: Candidate 17\nPosition: Backend engineer\nGrade: Junior\nExperience: 2 years\nLocation: On-site",
+    "truth": {
+      "remote": "no",
+      "role": "backend",
+      "seniority": "junior",
+      "years": "2"
+    }
+  },
+  {
+    "id": "ex-0036",
+    "text": "Candidate: Candidate 37\nRole: Backend engineer\nSeniority: Junior\nBackground: 2 years\nOffice: Remote (EU)",
+    "truth": {
+      "remote": "yes",
+      "role": "backend",
+      "seniority": "junior",
+      "years": "2"
+    }
+  },
+  {
+    "id": "ex-0038",
+    "text": "Candidate: Candidate 39\nTeam: Data analyst\nLevel: Senior\nYears: 8 years\nWork mode: Hybrid, two days",
+    "truth": {
+      "remote": "hybrid",
+      "role": "data",
+      "seniority": "senior",
+      "years": "8"
+    }
+  }
+]

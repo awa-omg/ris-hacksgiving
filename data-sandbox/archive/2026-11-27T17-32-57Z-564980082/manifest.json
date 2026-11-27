@@ -1,0 +1,33 @@
+{
+  "name": "candidate-screening",
+  "seed": 0,
+  "generator": "rsi-gen 0.1.0",
+  "splits": {
+    "inbox": 0,
+    "sealed_test": 8,
+    "train": 24,
+    "validation": 8
+  },
+  "files": [
+    {
+      "path": "eval/train.json",
+      "bytes": 6341,
+      "sha256": "f7d6b293d8b78330ff26fc8934ef1e421f663206efd1dfb65d7ad9654bd0b045"
+    },
+    {
+      "path": "eval/validation.json",
+      "bytes": 2108,
+      "sha256": "240f93b67b6c6c7eedebedebed3d12486af52830b604ce0b2eba2bfba9a21375"
+    },
+    {
+      "path": "sealed/test.json",
+      "bytes": 2105,
+      "sha256": "320917f8e65a391c05c84d7e48e65a466fe2da2d5cb046af4fd989f2c35c3166"
+    },
+    {
+      "path": "task.json",
+      "bytes": 525,
+      "sha256": "3f8979b05bdee2ea9226bc06a382d8d50e8514409aee0f92438b07234e8b12fe"
+    }
+  ]
+}

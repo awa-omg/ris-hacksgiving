@@ -1,0 +1,402 @@
+[
+  {
+    "id": "TKT-00038",
+    "text": "Ticket: TKT-00038\nCustomer: Sam Rivera\nOpened: 2026-10-24\nSubject: follow up on order\norder #: ORD-41408\nCategory: Account access\nPriority: P1\nOrder total: 287.56\n",
+    "truth": {
+      "intent": "account",
+      "order_id": "ORD-41408",
+      "priority": "urgent",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00259",
+    "text": "Ticket: TKT-00259\nCustomer: Nadia Haddad\nOpened: 2026-09-27\nSubject: follow up on order\nReference: ORD-18783\nRequest: Refund request\nPriority: P1\nOrder total: 312,65\nRefund: none\n",
+    "truth": {
+      "intent": "refund",
+      "order_id": "ORD-18783",
+      "priority": "urgent",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00225",
+    "text": "Ticket: TKT-00225\nCustomer: Tom Baker\nOpened: 2026-08-03\nSubject: follow up on order\nOrder ID: ORD-50983\nCategory: Refund request\nUrgency: P2\nOrder total: 262.25\nRefund: none\n",
+    "truth": {
+      "intent": "refund",
+      "order_id": "ORD-50983",
+      "priority": "medium",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00035",
+    "text": "Ticket: TKT-00035\nCustomer: Maya Chen\nOpened: 2026-02-08\nSubject: follow up on order\nReference: ORD-23847\nIssue type: SHIPPING delay\nUrgency: Low\nOrder total: 350,54\nAmount to refund: 24,44\n",
+    "truth": {
+      "intent": "shipping",
+      "order_id": "ORD-23847",
+      "priority": "low",
+      "refund": "2444"
+    }
+  },
+  {
+    "id": "TKT-00049",
+    "text": "Ticket: TKT-00049\nCustomer: Elena Petrova\nOpened: 2026-07-05\nSubject: follow up on order\nOrder ID: ORD-15957\nIssue type: Account access\nUrgency: High\nOrder total: 43.93\n",
+    "truth": {
+      "intent": "account",
+      "order_id": "ORD-15957",
+      "priority": "high",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00223",
+    "text": "Ticket: TKT-00223\nCustomer: Maya Chen\nOpened: 2026-10-12\nSubject: follow up on order\nOrder: ORD-91307\nCategory: Refund request\nUrgency: High\nOrder total: 138,02\nRefund: 13,59\nNotes: customer wrote in through the help center\n",
+    "truth": {
+      "intent": "refund",
+      "order_id": "ORD-91307",
+      "priority": "high",
+      "refund": "1359"
+    }
+  },
+  {
+    "id": "TKT-00097",
+    "text": "Ticket: TKT-00097\nCustomer: Elena Petrova\nOpened: 2026-03-26\nSubject: follow up on order\nOrder ID: 10627\nRequest: SHIPPING delay\nPriority: Low\nOrder total: 234,33\n",
+    "truth": {
+      "intent": "shipping",
+      "order_id": "ORD-10627",
+      "priority": "low",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00206",
+    "text": "Ticket: TKT-00206\nCustomer: Sam Rivera\nOpened: 2026-01-26\nSubject: follow up on order\nOrder: ORD-78668\nIntent: Account access\nPriority: High\nOrder total: 250,32\nRefund: 53,80\nNotes: customer wrote in through the help center\n",
+    "truth": {
+      "intent": "account",
+      "order_id": "ORD-78668",
+      "priority": "high",
+      "refund": "5380"
+    }
+  },
+  {
+    "id": "TKT-00193",
+    "text": "Ticket: TKT-00193\nCustomer: Elena Petrova\nOpened: 2026-10-24\nSubject: follow up on order\norder #: ORD-67444\nIntent: Account access\nUrgency: P2\nOrder total: 263.42\nRefund: none\n",
+    "truth": {
+      "intent": "account",
+      "order_id": "ORD-67444",
+      "priority": "medium",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00012",
+    "text": "Ticket: TKT-00012\nCustomer: Tom Baker\nOpened: 2026-08-25\nSubject: follow up on order\nReference: ORD-99051\nIssue type: Account access\nSeverity: Low\nOrder total: 160,87\n",
+    "truth": {
+      "intent": "account",
+      "order_id": "ORD-99051",
+      "priority": "low",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00183",
+    "text": "Ticket: TKT-00183\nCustomer: Maya Chen\nOpened: 2026-08-09\nSubject: follow up on order\nReference: ORD-55747\nCategory: Account access\nPriority: High\nOrder total: 254.36\n",
+    "truth": {
+      "intent": "account",
+      "order_id": "ORD-55747",
+      "priority": "high",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00071",
+    "text": "Ticket: TKT-00071\nCustomer: Elena Petrova\nOpened: 2026-08-14\nSubject: follow up on order\nOrder ID: 17724\nIssue type: Account access\nUrgency: Low\nOrder total: 45,64\nRefund: none\nNotes: customer wrote in through the help center\n",
+    "truth": {
+      "intent": "account",
+      "order_id": "ORD-17724",
+      "priority": "low",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00003",
+    "text": "Ticket: TKT-00003\nCustomer: Elena Petrova\nOpened: 2026-05-28\nSubject: follow up on order\nOrder: ORD-63272\nCategory: Refund request\nSeverity: High\nOrder total: 46.42\nAmount to refund: 46.42\nNotes: customer wrote in through the help center\n",
+    "truth": {
+      "intent": "refund",
+      "order_id": "ORD-63272",
+      "priority": "high",
+      "refund": "4642"
+    }
+  },
+  {
+    "id": "TKT-00234",
+    "text": "Ticket: TKT-00234\nCustomer: Maya Chen\nOpened: 2026-04-18\nSubject: follow up on order\nReference: ORD-18673\nCategory: Refund request\nSeverity: Low\nOrder total: 98,62\nRefund: none\n",
+    "truth": {
+      "intent": "refund",
+      "order_id": "ORD-18673",
+      "priority": "low",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00235",
+    "text": "Ticket: TKT-00235\nCustomer: Elena Petrova\nOpened: 2026-10-04\nSubject: follow up on order\nReference: ORD-53375\nIntent: Account access\nPriority: P1\nOrder total: 376.34\nRefund: none\n",
+    "truth": {
+      "intent": "account",
+      "order_id": "ORD-53375",
+      "priority": "urgent",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00239",
+    "text": "Ticket: TKT-00239\nCustomer: Nadia Haddad\nOpened: 2026-01-15\nSubject: follow up on order\nOrder ID: 85970\nCategory: Account access\nPriority: P1\nOrder total: 45.96\nAmount to refund: 45.96\nNotes: customer wrote in through the help center\n",
+    "truth": {
+      "intent": "account",
+      "order_id": "ORD-85970",
+      "priority": "urgent",
+      "refund": "4596"
+    }
+  },
+  {
+    "id": "TKT-00113",
+    "text": "Ticket: TKT-00113\nCustomer: Tom Baker\nOpened: 2026-01-13\nSubject: follow up on order\nOrder ID: ORD-47366\nCategory: Refund request\nUrgency: P2\nOrder total: 250,64\nRefund: none\nNotes: customer wrote in through the help center\n",
+    "truth": {
+      "intent": "refund",
+      "order_id": "ORD-47366",
+      "priority": "medium",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00076",
+    "text": "Ticket: TKT-00076\nCustomer: Elena Petrova\nOpened: 2026-05-20\nSubject: follow up on order\norder #: ORD-14572\nIntent: Refund request\nSeverity: High\nOrder total: 97.69\nNotes: customer wrote in through the help center\n",
+    "truth": {
+      "intent": "refund",
+      "order_id": "ORD-14572",
+      "priority": "high",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00293",
+    "text": "Ticket: TKT-00293\nCustomer: Sam Rivera\nOpened: 2026-01-19\nSubject: follow up on order\nOrder ID: 65177\nIssue type: SHIPPING delay\nSeverity: High\nOrder total: 207,09\nRefund: none\n",
+    "truth": {
+      "intent": "shipping",
+      "order_id": "ORD-65177",
+      "priority": "high",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00042",
+    "text": "Ticket: TKT-00042\nCustomer: Sam Rivera\nOpened: 2026-04-28\nSubject: follow up on order\nOrder: ORD-15533\nCategory: Account access\nUrgency: Low\nOrder total: 40,41\nRefund: none\n",
+    "truth": {
+      "intent": "account",
+      "order_id": "ORD-15533",
+      "priority": "low",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00266",
+    "text": "Ticket: TKT-00266\nCustomer: Tom Baker\nOpened: 2026-09-18\nSubject: follow up on order\nOrder ID: ORD-74621\nIntent: Billing question\nSeverity: P2\nOrder total: 257.63\nAmount to refund: 63.16\nNotes: customer wrote in through the help center\n",
+    "truth": {
+      "intent": "billing",
+      "order_id": "ORD-74621",
+      "priority": "medium",
+      "refund": "6316"
+    }
+  },
+  {
+    "id": "TKT-00212",
+    "text": "Ticket: TKT-00212\nCustomer: Maya Chen\nOpened: 2026-04-14\nSubject: follow up on order\nOrder: ORD-30213\nIssue type: Billing question\nSeverity: Low\nOrder total: 142.71\nRefund: none\n",
+    "truth": {
+      "intent": "billing",
+      "order_id": "ORD-30213",
+      "priority": "low",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00024",
+    "text": "Ticket: TKT-00024\nCustomer: Luis Ortega\nOpened: 2026-01-10\nSubject: follow up on order\nReference: ORD-45572\nIntent: Account access\nUrgency: Low\nOrder total: 245,92\nRefund: 23,51\n",
+    "truth": {
+      "intent": "account",
+      "order_id": "ORD-45572",
+      "priority": "low",
+      "refund": "2351"
+    }
+  },
+  {
+    "id": "TKT-00189",
+    "text": "Ticket: TKT-00189\nCustomer: Jon Park\nOpened: 2026-11-26\nSubject: follow up on order\norder #: ORD-94607\nRequest: Billing question\nSeverity: P2\nOrder total: 394,58\n",
+    "truth": {
+      "intent": "billing",
+      "order_id": "ORD-94607",
+      "priority": "medium",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00118",
+    "text": "Ticket: TKT-00118\nCustomer: Priya Nair\nOpened: 2026-09-28\nSubject: follow up on order\nReference: ORD-74249\nIssue type: Account access\nUrgency: P1\nOrder total: 378,09\n",
+    "truth": {
+      "intent": "account",
+      "order_id": "ORD-74249",
+      "priority": "urgent",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00199",
+    "text": "Ticket: TKT-00199\nCustomer: Jon Park\nOpened: 2026-07-03\nSubject: follow up on order\norder #: ORD-88254\nRequest: Technical problem\nSeverity: P2\nOrder total: 318,84\nRefund: none\n",
+    "truth": {
+      "intent": "technical",
+      "order_id": "ORD-88254",
+      "priority": "medium",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00148",
+    "text": "Ticket: TKT-00148\nCustomer: Priya Nair\nOpened: 2026-08-09\nSubject: follow up on order\nOrder: ORD-66890\nCategory: Refund request\nSeverity: P2\nOrder total: 76.82\nRefund: 55.47\nNotes: customer wrote in through the help center\n",
+    "truth": {
+      "intent": "refund",
+      "order_id": "ORD-66890",
+      "priority": "medium",
+      "refund": "5547"
+    }
+  },
+  {
+    "id": "TKT-00002",
+    "text": "Ticket: TKT-00002\nCustomer: Priya Nair\nOpened: 2026-06-05\nSubject: follow up on order\nOrder ID: 98036\nIssue type: SHIPPING delay\nSeverity: P2\nOrder total: 222,80\n",
+    "truth": {
+      "intent": "shipping",
+      "order_id": "ORD-98036",
+      "priority": "medium",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00121",
+    "text": "Ticket: TKT-00121\nCustomer: Sam Rivera\nOpened: 2026-07-03\nSubject: follow up on order\nReference: ORD-10822\nIssue type: Account access\nSeverity: Low\nOrder total: 146.19\nRefund: none\n",
+    "truth": {
+      "intent": "account",
+      "order_id": "ORD-10822",
+      "priority": "low",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00290",
+    "text": "Ticket: TKT-00290\nCustomer: Elena Petrova\nOpened: 2026-09-17\nSubject: follow up on order\nReference: ORD-43990\nIssue type: Refund request\nUrgency: High\nOrder total: 360.31\nAmount to refund: 64.37\n",
+    "truth": {
+      "intent": "refund",
+      "order_id": "ORD-43990",
+      "priority": "high",
+      "refund": "6437"
+    }
+  },
+  {
+    "id": "TKT-00117",
+    "text": "Ticket: TKT-00117\nCustomer: Nadia Haddad\nOpened: 2026-01-20\nSubject: follow up on order\nReference: ORD-43303\nIssue type: SHIPPING delay\nUrgency: Low\nOrder total: 332,82\nNotes: customer wrote in through the help center\n",
+    "truth": {
+      "intent": "shipping",
+      "order_id": "ORD-43303",
+      "priority": "low",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00268",
+    "text": "Ticket: TKT-00268\nCustomer: Maya Chen\nOpened: 2026-02-09\nSubject: follow up on order\norder #: ORD-90929\nCategory: Account access\nSeverity: Low\nOrder total: 358,61\nRefund: none\n",
+    "truth": {
+      "intent": "account",
+      "order_id": "ORD-90929",
+      "priority": "low",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00157",
+    "text": "Ticket: TKT-00157\nCustomer: Luis Ortega\nOpened: 2026-10-23\nSubject: follow up on order\nOrder ID: 65939\nRequest: Billing question\nSeverity: P2\nOrder total: 28.03\nNotes: customer wrote in through the help center\n",
+    "truth": {
+      "intent": "billing",
+      "order_id": "ORD-65939",
+      "priority": "medium",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00258",
+    "text": "Ticket: TKT-00258\nCustomer: Nadia Haddad\nOpened: 2026-04-23\nSubject: follow up on order\nReference: ORD-32688\nIntent: SHIPPING delay\nUrgency: Low\nOrder total: 391,75\nRefund: 33,21\nNotes: customer wrote in through the help center\n",
+    "truth": {
+      "intent": "shipping",
+      "order_id": "ORD-32688",
+      "priority": "low",
+      "refund": "3321"
+    }
+  },
+  {
+    "id": "TKT-00179",
+    "text": "Ticket: TKT-00179\nCustomer: Maya Chen\nOpened: 2026-09-08\nSubject: follow up on order\nReference: ORD-79562\nRequest: SHIPPING delay\nUrgency: P1\nOrder total: 142.43\nAmount to refund: 86.00\n",
+    "truth": {
+      "intent": "shipping",
+      "order_id": "ORD-79562",
+      "priority": "urgent",
+      "refund": "8600"
+    }
+  },
+  {
+    "id": "TKT-00142",
+    "text": "Ticket: TKT-00142\nCustomer: Tom Baker\nOpened: 2026-03-15\nSubject: follow up on order\norder #: ORD-25112\nIssue type: Account access\nUrgency: P1\nOrder total: 219.33\nRefund: none\nNotes: customer wrote in through the help center\n",
+    "truth": {
+      "intent": "account",
+      "order_id": "ORD-25112",
+      "priority": "urgent",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00094",
+    "text": "Ticket: TKT-00094\nCustomer: Sam Rivera\nOpened: 2026-07-23\nSubject: follow up on order\norder #: ORD-53594\nIntent: SHIPPING delay\nUrgency: P2\nOrder total: 318.81\nNotes: customer wrote in through the help center\n",
+    "truth": {
+      "intent": "shipping",
+      "order_id": "ORD-53594",
+      "priority": "medium",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00267",
+    "text": "Ticket: TKT-00267\nCustomer: Priya Nair\nOpened: 2026-11-24\nSubject: follow up on order\nOrder: ORD-64236\nRequest: Refund request\nSeverity: High\nOrder total: 79.64\nRefund: none\n",
+    "truth": {
+      "intent": "refund",
+      "order_id": "ORD-64236",
+      "priority": "high",
+      "refund": ""
+    }
+  },
+  {
+    "id": "TKT-00019",
+    "text": "Ticket: TKT-00019\nCustomer: Nadia Haddad\nOpened: 2026-01-12\nSubject: follow up on order\nOrder ID: 10385\nRequest: Technical problem\nPriority: P2\nOrder total: 210,40\nRefund: 11,92\nNotes: customer wrote in through the help center\n",
+    "truth": {
+      "intent": "technical",
+      "order_id": "ORD-10385",
+      "priority": "medium",
+      "refund": "1192"
+    }
+  },
+  {
+    "id": "TKT-00254",
+    "text": "Ticket: TKT-00254\nCustomer: Elena Petrova\nOpened: 2026-02-19\nSubject: follow up on order\norder #: ORD-36305\nRequest: SHIPPING delay\nSeverity: High\nOrder total: 158,51\nNotes: customer wrote in through the help center\n",
+    "truth": {
+      "intent": "shipping",
+      "order_id": "ORD-36305",
+      "priority": "high",
+      "refund": ""
+    }
+  }
+]

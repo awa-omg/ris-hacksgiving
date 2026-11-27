@@ -31,7 +31,7 @@ export function OverviewView() {
   const [tools, setTools] = useState<ToolInfo[]>([]);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [rounds, setRounds] = useState(6);
+  const [rounds, setRounds] = useState(8);
   const [candidates, setCandidates] = useState(8);
   const [starting, setStarting] = useState(false);
 

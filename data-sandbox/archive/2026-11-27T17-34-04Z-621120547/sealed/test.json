@@ -1,0 +1,38 @@
+[
+  {
+    "id": "ex-0009",
+    "text": "Candidate: Candidate 10\nRole: design\nSeniority: Staff\nBackground: 12 years",
+    "truth": {
+      "role": "design",
+      "seniority": "staff",
+      "years": "12"
+    }
+  },
+  {
+    "id": "ex-0021",
+    "text": "Candidate: Candidate 22\nRole: design\nSeniority: Staff\nBackground: 12 years",
+    "truth": {
+      "role": "design",
+      "seniority": "staff",
+      "years": "12"
+    }
+  },
+  {
+    "id": "ex-0004",
+    "text": "Candidate: Candidate 5\nPosition: Backend engineer\nGrade: Junior\nExperience: 2 years",
+    "truth": {
+      "role": "backend",
+      "seniority": "junior",
+      "years": "2"
+    }
+  },
+  {
+    "id": "ex-0023",
+    "text": "Candidate: Candidate 24\nTeam: support\nLevel: Mid-level\nYears: 4 years",
+    "truth": {
+      "role": "support",
+      "seniority": "mid",
+      "years": "4"
+    }
+  }
+]
