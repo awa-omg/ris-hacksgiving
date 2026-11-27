@@ -5,22 +5,26 @@ import { useCallback, useEffect, useState } from "react";
 import {
   getMemory,
   getSettings,
+  getTask,
   getTools,
   getVersion,
   getVersions,
+  resetTask,
   saveMemory,
   undoVersion,
   type MemoryItem,
   type Settings,
+  type TaskStatus,
   type ToolInfo,
   type Version,
 } from "@/lib/rsi";
 import { count, money, percent, time } from "@/lib/ui";
 
-type Tab = "versions" | "memory" | "tools" | "settings";
+type Tab = "task" | "versions" | "memory" | "tools" | "settings";
 type FullVersion = Version & { spec: unknown };
 
 const TABS: Array<{ id: Tab; label: string }> = [
+  { id: "task", label: "Task" },
   { id: "versions", label: "Versions" },
   { id: "memory", label: "Memory" },
   { id: "tools", label: "Tools" },
@@ -28,20 +32,22 @@ const TABS: Array<{ id: Tab; label: string }> = [
 ];
 
 export function SystemView() {
-  const [tab, setTab] = useState<Tab>("versions");
+  const [tab, setTab] = useState<Tab>("task");
   const [versions, setVersions] = useState<FullVersion[]>([]);
   const [memory, setMemory] = useState<MemoryItem[]>([]);
   const [tools, setTools] = useState<ToolInfo[]>([]);
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [task, setTask] = useState<TaskStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const [versionsResponse, memoryResponse, toolsResponse, settingsResponse] = await Promise.all([
+      const [versionsResponse, memoryResponse, toolsResponse, settingsResponse, taskResponse] = await Promise.all([
         getVersions(),
         getMemory(),
         getTools(),
         getSettings(),
+        getTask(),
       ]);
       const full = await Promise.all(
         versionsResponse.items.map(async (version) => {
@@ -56,6 +62,7 @@ export function SystemView() {
       setMemory(memoryResponse.items);
       setTools(toolsResponse.items);
       setSettings(settingsResponse);
+      setTask(taskResponse);
       setError(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not read the system.");
@@ -81,9 +88,9 @@ export function SystemView() {
     <section className="page">
       <header className="page-head">
         <div>
-          <p className="kicker">05 / system</p>
+          <p className="kicker">06 / system</p>
           <h1 className="display">The whole harness.</h1>
-          <p className="lede">Versions, memory, tools, and the runtime configuration. Nothing here is decorative.</p>
+          <p className="lede">The task, the kept versions, the memory, the tools, and the runtime. Nothing here is decorative.</p>
         </div>
         <div className="head-actions">
           <button type="button" className="btn btn-ghost btn-small" onClick={() => void undo()}>
@@ -111,10 +118,63 @@ export function SystemView() {
         ))}
       </div>
 
+      {tab === "task" && <TaskPanel task={task} onReset={load} />}
       {tab === "versions" && <Versions versions={versions} />}
       {tab === "memory" && <Memory items={memory} onSaved={load} />}
       {tab === "tools" && <Tools tools={tools} />}
       {tab === "settings" && <SettingsPanel settings={settings} />}
+    </section>
+  );
+}
+
+function TaskPanel({ task, onReset }: { task: TaskStatus | null; onReset: () => Promise<void> }) {
+  const [error, setError] = useState<string | null>(null);
+  const reset = async () => {
+    if (!window.confirm("Restore the seed task? The current task is archived first.")) return;
+    try {
+      await resetTask();
+      await onReset();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The seed task could not be restored.");
+    }
+  };
+  if (task === null) return <p className="muted">Reading the task…</p>;
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <h2>Active task</h2>
+        <div className="head-actions">
+          <span className="chip">{task.task.source}</span>
+          <button type="button" className="btn btn-ghost btn-small" onClick={() => void reset()} disabled={!task.can_reset}>
+            Restore seed task
+          </button>
+        </div>
+      </div>
+      <div className="panel-body">
+        {error !== null && <div className="note note-bad">{error}</div>}
+        <h3 className="task-title">{task.task.title}</h3>
+        <p className="task-instruction">{task.task.instruction}</p>
+        <div className="task-fields" style={{ marginTop: 12 }}>
+          {task.task.fields.map((field) => (
+            <span className="field-chip" key={field.name}>
+              <span className="mono">{field.name}</span>
+              <span>{field.kind}</span>
+            </span>
+          ))}
+        </div>
+        <dl className="kv" style={{ marginTop: 14 }}>
+          <dt>Splits</dt>
+          <dd className="num">
+            {count(task.dataset.train)} train · {count(task.dataset.validation)} validation · {count(task.dataset.sealed_test)} sealed
+          </dd>
+          <dt>Sealed test</dt>
+          <dd>{task.dataset.sealed_test_opened ? "opened once" : "not opened"}</dd>
+          <dt>Active version</dt>
+          <dd>{task.active ? `v${task.active.id} · ${task.active.name} · ${percent(task.active.macro_accuracy)}` : "no baseline"}</dd>
+          <dt>Slug</dt>
+          <dd className="mono">{task.task.id}</dd>
+        </dl>
+      </div>
     </section>
   );
 }
@@ -141,19 +201,18 @@ function Versions({ versions }: { versions: FullVersion[] }) {
                 <dd className="num">{percent(version.exact_rate)}</dd>
                 <dt>Fields</dt>
                 <dd className="num">
-                  date {percent(version.fields.date)} · vendor {percent(version.fields.vendor)} · client{" "}
-                  {percent(version.fields.client)} · total {percent(version.fields.total)}
+                  {Object.entries(version.fields).map(([name, value]) => `${name} ${percent(value)}`).join(" · ")}
                 </dd>
                 <dt>Method</dt>
                 <dd className="num">
                   {version.steps} steps · {version.llm_calls} model calls · {money(version.cost_usd)}
                 </dd>
                 <dt>Validation</dt>
-                <dd className="num">{version.validation_examples} receipts</dd>
+                <dd className="num">{version.validation_examples} cases</dd>
                 <dt>Sealed test</dt>
                 <dd>
                   {version.test
-                    ? `${percent(version.test.macro_accuracy)} on ${version.test.examples} receipts`
+                    ? `${percent(version.test.macro_accuracy)} on ${version.test.examples} cases`
                     : "not measured"}
                 </dd>
                 <dt>Created</dt>
@@ -288,8 +347,8 @@ function SettingsPanel({ settings }: { settings: Settings | null }) {
           </dl>
         )}
         <p className="muted" style={{ fontSize: "0.8rem", marginBottom: 0 }}>
-          Keys stay on the server and are never sent to the browser. The harness keeps the model fixed; only prompts, tools,
-          rules, and the method change.
+          Keys stay on the server and are never sent to the browser. The model is fixed; the extraction spec, alias tables and
+          validators are what change.
         </p>
       </div>
     </section>

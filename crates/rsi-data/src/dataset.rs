@@ -8,6 +8,7 @@ use rsi_store::{sha256_hex, write_atomic};
 use serde::{Deserialize, Serialize};
 
 use crate::error::DataError;
+use crate::task::{TASK_FILE, Task};
 
 pub const MANIFEST_FILE: &str = "manifest.json";
 
@@ -179,6 +180,18 @@ impl Dataset {
             )));
         }
         Ok(examples)
+    }
+
+    pub fn task(&self) -> Result<Task, DataError> {
+        let bytes = self.read_verified(TASK_FILE)?;
+        serde_json::from_slice(&bytes).map_err(|source| DataError::Json {
+            path: self.root.join(TASK_FILE),
+            source,
+        })
+    }
+
+    pub fn has_task(&self) -> bool {
+        self.entry(TASK_FILE).is_some()
     }
 
     fn entry(&self, relative: &str) -> Option<&FileEntry> {

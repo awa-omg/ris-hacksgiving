@@ -173,8 +173,10 @@ impl AppState {
             return;
         };
         let validation = dataset.load_split(Split::Validation);
-        if let Ok(validation) = validation {
-            let _ = ensure_baseline(&self.inner.store, &validation);
+        let task = dataset.task();
+        if let (Ok(validation), Ok(task)) = (validation, task) {
+            let spec = task.baseline_spec();
+            let _ = ensure_baseline(&self.inner.store, &validation, &spec);
         }
     }
 }

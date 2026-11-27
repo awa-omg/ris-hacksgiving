@@ -1221,6 +1221,7 @@ dependencies = [
  "futures-util",
  "reqwest",
  "rsi-agent",
+ "rsi-core",
  "rsi-data",
  "rsi-evolve",
  "rsi-store",

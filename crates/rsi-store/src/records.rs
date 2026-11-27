@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use rsi_core::Spec;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -8,13 +10,9 @@ pub struct Bounds {
     pub upper: f64,
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
-pub struct FieldMetrics {
-    pub date: Option<f64>,
-    pub vendor: Option<f64>,
-    pub client: Option<f64>,
-    pub total: Option<f64>,
-}
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct FieldMetrics(pub BTreeMap<String, f64>);
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct VersionTest {

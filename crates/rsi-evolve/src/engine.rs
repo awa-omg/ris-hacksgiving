@@ -41,6 +41,7 @@ impl std::fmt::Debug for RunPlan<'_> {
 struct Corpus<'a> {
     train: &'a [Example],
     validation: &'a [Example],
+    instruction: &'a str,
 }
 
 struct Progress {
@@ -99,8 +100,10 @@ async fn run_rounds(
     let sealed_already = plan.store.seal(dataset.manifest_sha256())?.is_some();
     let train = dataset.load_split(Split::Train)?;
     let validation = dataset.load_split(Split::Validation)?;
+    let task = dataset.task()?;
+    let instruction = task.instruction.clone();
     let digest = evaluator_digest(&dataset, &plan.settings, &plan.prices);
-    let baseline = ensure_baseline(plan.store, &validation)?;
+    let baseline = ensure_baseline(plan.store, &validation, &task.baseline_spec())?;
     record.baseline_version = Some(baseline.id);
 
     let start_id = plan.store.active_version_id()?.unwrap_or(baseline.id);
@@ -125,6 +128,7 @@ async fn run_rounds(
     let corpus = Corpus {
         train: &train,
         validation: &validation,
+        instruction: &instruction,
     };
     let mut progress = Progress {
         active: start,
@@ -222,6 +226,7 @@ async fn propose(
         spec: &progress.active.spec,
         train: corpus.train,
         report: &report,
+        instruction: corpus.instruction,
         max_operators: usize::try_from(plan.settings.candidates_per_round).unwrap_or(usize::MAX),
         budget_remaining_usd: (plan.settings.budget_usd - progress.spent).max(0.0),
     };

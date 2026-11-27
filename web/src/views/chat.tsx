@@ -23,11 +23,11 @@ import { cleanText, count, modelLabel, time } from "@/lib/ui";
 
 const SUGGESTIONS = [
   "What is the active method and how well does it score?",
-  "Start a 2-round run with 4 candidates.",
+  "Start a 6-round run with 8 candidates.",
   "Verify the audit chain.",
   "Search the web for the latest self-evolving harness papers.",
   "Ask the decision model how urgent a payout failure is.",
-  "Read the inbox and summarize the receipts.",
+  "What task is active and which fields does it extract?",
 ];
 
 function Markdown({ text }: { text: string }) {

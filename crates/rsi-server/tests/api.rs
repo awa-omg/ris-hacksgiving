@@ -7,7 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::http::{Request, StatusCode};
-use rsi_data::{Artifact, Dataset, write_dataset};
+use rsi_data::{Dataset, Kind, Task, TaskField, write_task_dataset};
 use rsi_server::{AppState, ServerConfig, build_router};
 use rsi_store::{SealRecord, Store};
 use serde_json::{Value, json};
@@ -56,33 +56,37 @@ fn router(data_dir: &Path) -> Result<(Router, AppState), Box<dyn Error>> {
 }
 
 fn tiny_dataset(root: &Path) -> Result<String, Box<dyn Error>> {
-    let examples = json!([{
+    let example = json!({
         "id": "ex-1",
         "text": "Vendor: FreshMart\nClient: Acme\nDate: 01/03/2026\nSUBTOTAL: 9,09\nTIP: 0,91\nTOTAL DUE: 10,00\n",
-        "truth": {"date": "2026-03-01", "vendor": "FreshMart", "client": "Acme", "total_cents": 1000}
-    }]);
-    let bytes = serde_json::to_vec_pretty(&examples)?;
-    let artifacts = vec![
-        Artifact {
-            path: "eval/train.json".to_owned(),
-            bytes: bytes.clone(),
-        },
-        Artifact {
-            path: "eval/validation.json".to_owned(),
-            bytes: bytes.clone(),
-        },
-        Artifact {
-            path: "sealed/test.json".to_owned(),
-            bytes,
-        },
-    ];
-    let splits = BTreeMap::from([
-        ("train".to_owned(), 1),
-        ("validation".to_owned(), 1),
-        ("sealed_test".to_owned(), 1),
-        ("inbox".to_owned(), 0),
-    ]);
-    write_dataset(root, "api-test", 7, splits, &artifacts)?;
+        "truth": {"date": "2026-03-01", "vendor": "FreshMart", "client": "Acme", "total": "1000"}
+    });
+    let examples: Vec<rsi_core::Example> = serde_json::from_value(json!([example]))?;
+    let task = Task {
+        id: "api-test".to_owned(),
+        title: "Receipt extraction".to_owned(),
+        instruction: "Extract date, vendor, client and total from receipts.".to_owned(),
+        fields: vec![
+            TaskField {
+                name: "date".to_owned(),
+                kind: Kind::Date,
+            },
+            TaskField {
+                name: "vendor".to_owned(),
+                kind: Kind::Text,
+            },
+            TaskField {
+                name: "client".to_owned(),
+                kind: Kind::Text,
+            },
+            TaskField {
+                name: "total".to_owned(),
+                kind: Kind::Money,
+            },
+        ],
+        source: "test".to_owned(),
+    };
+    write_task_dataset(root, &task, &examples, &examples, &examples, Vec::new())?;
     Ok(Dataset::open(root)?.manifest_sha256().to_owned())
 }
 
@@ -149,7 +153,7 @@ async fn invalid_requests_are_rejected_before_any_work() -> TestResult {
         &router,
         "POST",
         "/api/runs",
-        Some(r#"{"rounds":4,"candidates_per_round":1}"#),
+        Some(r#"{"rounds":9,"candidates_per_round":1}"#),
     )
     .await?;
     assert_eq!(status, StatusCode::BAD_REQUEST);
@@ -277,5 +281,47 @@ async fn the_audit_chain_and_memory_are_served_as_json() -> TestResult {
     assert_eq!(status, StatusCode::OK);
     let (_, memory) = call(&router, "GET", "/api/memory", None).await?;
     assert_eq!(memory["items"].as_array().map(Vec::len), Some(1));
+    Ok(())
+}
+
+#[tokio::test]
+async fn task_intake_replaces_the_workspace_and_queues_a_run() -> TestResult {
+    let scratch = Scratch::new("intake")?;
+    tiny_dataset(scratch.path())?;
+    let (router, _) = router(scratch.path())?;
+    let mut examples = Vec::new();
+    for index in 0..12 {
+        let intent = if index % 2 == 0 {
+            "billing"
+        } else {
+            "shipping"
+        };
+        examples.push(json!({
+            "text": format!("Ticket: T{index}\nIntent: {intent}\nOrder: ORD-{:05}\n", 10000 + index),
+            "truth": {"intent": intent, "order": format!("ORD-{:05}", 10000 + index)}
+        }));
+    }
+    let payload = json!({
+        "title": "Ticket routing",
+        "instruction": "Read each ticket and fill intent and order.",
+        "fields": [
+            {"name": "intent", "kind": "lower"},
+            {"name": "order", "kind": "text"}
+        ],
+        "examples": examples,
+        "rounds": 1,
+        "candidates_per_round": 2
+    });
+    let (status, body) = call(&router, "POST", "/api/task", Some(&payload.to_string())).await?;
+    assert_eq!(status, StatusCode::ACCEPTED);
+    assert_eq!(body["task"]["title"], "Ticket routing");
+    assert!(body["run"]["id"].as_str().is_some());
+    let (status, task) = call(&router, "GET", "/api/task", None).await?;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(task["task"]["title"], "Ticket routing");
+    assert_eq!(task["dataset"]["train"], 4);
+    assert_eq!(task["dataset"]["validation"], 4);
+    assert_eq!(task["dataset"]["sealed_test"], 4);
+    assert!(scratch.path().join("archive").is_dir());
     Ok(())
 }

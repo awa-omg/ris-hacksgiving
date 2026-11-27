@@ -13,8 +13,8 @@ const MAX_TEXT_CHARS: usize = 120;
 const MAX_LABEL_CHARS: usize = 40;
 const MAX_LABEL_WORDS: usize = 6;
 const MAX_ORDER_LEN: usize = 8;
-const DATE_TAIL: &str = r"[ \t]*:?[ \t]*(.+)$";
-const TOTAL_TAIL: &str = r"[ \t]*:?[ \t]*([0-9][0-9.,]*)";
+const TEXT_TAIL: &str = r"[ \t]*:?[ \t]*(.+)$";
+const NUMBER_TAIL: &str = r"[ \t]*:?[ \t]*([0-9][0-9.,]*)";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -26,19 +26,15 @@ pub struct AliasPair {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Operator {
+    AddPattern { field: Field, label: String },
     AddAlias { field: Field, pairs: Vec<AliasPair> },
-    AddDatePattern { label: String },
-    AddTotalPattern { label: String },
     AddValidator { field: Field, rule: Rule },
     ReorderPatterns { field: Field, order: Vec<usize> },
 }
 
 pub fn validate(operator: &Operator) -> Result<(), EvolveError> {
     match operator {
-        Operator::AddAlias { field, pairs } => {
-            if !matches!(field, Field::Vendor | Field::Client) {
-                return Err(invalid("alias operators apply to vendor or client only"));
-            }
+        Operator::AddAlias { pairs, .. } => {
             if pairs.is_empty() || pairs.len() > MAX_ALIAS_PAIRS {
                 return Err(invalid("alias operators need between 1 and 20 pairs"));
             }
@@ -53,7 +49,7 @@ pub fn validate(operator: &Operator) -> Result<(), EvolveError> {
                 Err(invalid("alias text must be short, non-empty plain text"))
             }
         }
-        Operator::AddDatePattern { label } | Operator::AddTotalPattern { label } => {
+        Operator::AddPattern { label, .. } => {
             if is_valid_label(label) {
                 Ok(())
             } else {
@@ -62,19 +58,9 @@ pub fn validate(operator: &Operator) -> Result<(), EvolveError> {
                 ))
             }
         }
-        Operator::AddValidator { field, rule } => {
-            let allowed = matches!(
-                (field, rule),
-                (Field::Total, Rule::MoneyPositive)
-                    | (Field::Date, Rule::IsoDate)
-                    | (Field::Vendor | Field::Client, Rule::NonEmpty)
-            );
-            if allowed {
-                Ok(())
-            } else {
-                Err(invalid("the validator rule does not apply to this field"))
-            }
-        }
+        Operator::AddValidator { rule, .. } => match rule {
+            Rule::NonEmpty | Rule::MoneyPositive | Rule::IsoDate | Rule::Number => Ok(()),
+        },
         Operator::ReorderPatterns { order, .. } => {
             let mut sorted = order.clone();
             sorted.sort_unstable();
@@ -96,41 +82,63 @@ pub fn validate(operator: &Operator) -> Result<(), EvolveError> {
 
 pub fn apply(spec: &Spec, operator: &Operator) -> Result<Spec, EvolveError> {
     validate(operator)?;
+    let field = operator.field();
+    if extraction(spec, field).is_none() {
+        return Err(invalid(
+            "the operator points at a field with no extraction step",
+        ));
+    }
     let mut next = spec.clone();
     match operator {
-        Operator::AddAlias { field, pairs } => add_alias(&mut next.steps, *field, pairs),
-        Operator::AddDatePattern { label } => prepend_pattern(
-            &mut next.steps,
-            Field::Date,
-            Normalizer::Date,
-            label_pattern(label, DATE_TAIL),
-        ),
-        Operator::AddTotalPattern { label } => prepend_pattern(
-            &mut next.steps,
-            Field::Total,
-            Normalizer::Money,
-            label_pattern(label, TOTAL_TAIL),
-        ),
-        Operator::AddValidator { field, rule } => push_validator(&mut next.steps, *field, *rule),
+        Operator::AddAlias { field, pairs } => add_alias(&mut next.steps, field, pairs),
+        Operator::AddPattern { field, label } => {
+            let normalize = extraction(spec, field)
+                .map_or(Normalizer::Text, |(_, normalize)| normalize);
+            let tail = match normalize {
+                Normalizer::Money | Normalizer::Number => NUMBER_TAIL,
+                Normalizer::Text | Normalizer::Lower | Normalizer::Date => TEXT_TAIL,
+            };
+            prepend_pattern(
+                &mut next.steps,
+                field.clone(),
+                normalize,
+                label_pattern(label, tail),
+            );
+        }
+        Operator::AddValidator { field, rule } => {
+            push_validator(&mut next.steps, field.clone(), *rule);
+        }
         Operator::ReorderPatterns { field, order } => {
-            reorder(&mut next.steps, *field, order)?;
+            reorder(&mut next.steps, field, order)?;
         }
     }
     Ok(next)
 }
 
+impl Operator {
+    pub fn field(&self) -> &Field {
+        match self {
+            Self::AddPattern { field, .. }
+            | Self::AddAlias { field, .. }
+            | Self::AddValidator { field, .. }
+            | Self::ReorderPatterns { field, .. } => field,
+        }
+    }
+}
+
 pub fn describe(operator: &Operator) -> String {
     match operator {
         Operator::AddAlias { field, pairs } => {
-            format!("{} alias ({})", field_word(*field), pairs.len())
+            format!("{} alias ({})", field.as_str(), pairs.len())
         }
-        Operator::AddDatePattern { label } => format!("date pattern: {label}"),
-        Operator::AddTotalPattern { label } => format!("total pattern: {label}"),
+        Operator::AddPattern { field, label } => {
+            format!("{} pattern: {label}", field.as_str())
+        }
         Operator::AddValidator { field, rule } => {
-            format!("{} validator on {}", rule_word(*rule), field_word(*field))
+            format!("{} validator on {}", rule_word(*rule), field.as_str())
         }
         Operator::ReorderPatterns { field, .. } => {
-            format!("reorder {} patterns", field_word(*field))
+            format!("reorder {} patterns", field.as_str())
         }
     }
 }
@@ -142,8 +150,19 @@ pub fn is_valid_label(label: &str) -> bool {
         && trimmed.split_whitespace().count() <= MAX_LABEL_WORDS
         && trimmed.chars().any(char::is_alphabetic)
         && trimmed.chars().all(|character| {
-            character.is_alphanumeric() || matches!(character, ' ' | '.' | '-' | '/')
+            character.is_alphanumeric() || matches!(character, ' ' | '.' | '-' | '/' | '#')
         })
+}
+
+pub fn extraction(spec: &Spec, field: &Field) -> Option<(Vec<String>, Normalizer)> {
+    spec.steps.iter().find_map(|step| match step {
+        Step::Extract {
+            field: owner,
+            patterns,
+            normalize,
+        } if owner == field => Some((patterns.clone(), *normalize)),
+        _ => None,
+    })
 }
 
 fn is_plain_text(text: &str) -> bool {
@@ -162,7 +181,7 @@ fn invalid(message: &str) -> EvolveError {
     EvolveError::Operator(message.to_owned())
 }
 
-fn add_alias(steps: &mut Vec<Step>, field: Field, pairs: &[AliasPair]) {
+fn add_alias(steps: &mut Vec<Step>, field: &Field, pairs: &[AliasPair]) {
     let mut additions: BTreeMap<String, String> = BTreeMap::new();
     for pair in pairs {
         additions
@@ -174,7 +193,7 @@ fn add_alias(steps: &mut Vec<Step>, field: Field, pairs: &[AliasPair]) {
             field: owner,
             table,
             ..
-        } if *owner == field => Some(table),
+        } if owner == field => Some(table),
         _ => None,
     });
     match existing {
@@ -184,7 +203,7 @@ fn add_alias(steps: &mut Vec<Step>, field: Field, pairs: &[AliasPair]) {
             }
         }
         None => steps.push(Step::Lookup {
-            field,
+            field: field.clone(),
             table: additions,
             fuzzy: Some(ALIAS_FUZZY),
         }),
@@ -226,7 +245,7 @@ fn push_validator(steps: &mut Vec<Step>, field: Field, rule: Rule) {
     }
 }
 
-fn reorder(steps: &mut [Step], field: Field, order: &[usize]) -> Result<(), EvolveError> {
+fn reorder(steps: &mut [Step], field: &Field, order: &[usize]) -> Result<(), EvolveError> {
     let patterns = steps
         .iter_mut()
         .find_map(|step| match step {
@@ -234,7 +253,7 @@ fn reorder(steps: &mut [Step], field: Field, order: &[usize]) -> Result<(), Evol
                 field: owner,
                 patterns,
                 ..
-            } if *owner == field => Some(patterns),
+            } if owner == field => Some(patterns),
             _ => None,
         })
         .ok_or_else(|| invalid("there is no extraction step for this field"))?;
@@ -250,20 +269,12 @@ fn reorder(steps: &mut [Step], field: Field, order: &[usize]) -> Result<(), Evol
     Ok(())
 }
 
-fn field_word(field: Field) -> &'static str {
-    match field {
-        Field::Date => "date",
-        Field::Vendor => "vendor",
-        Field::Client => "client",
-        Field::Total => "total",
-    }
-}
-
 fn rule_word(rule: Rule) -> &'static str {
     match rule {
         Rule::NonEmpty => "non_empty",
         Rule::MoneyPositive => "money_positive",
         Rule::IsoDate => "iso_date",
+        Rule::Number => "number",
     }
 }
 
@@ -281,10 +292,11 @@ mod tests {
     }
 
     #[test]
-    fn date_labels_become_priority_patterns() -> Result<(), EvolveError> {
+    fn labels_become_priority_patterns() -> Result<(), EvolveError> {
         let spec = apply(
             &baseline()?,
-            &Operator::AddDatePattern {
+            &Operator::AddPattern {
+                field: "date".into(),
                 label: "Issue date".to_owned(),
             },
         )?;
@@ -298,10 +310,11 @@ mod tests {
     }
 
     #[test]
-    fn total_labels_are_escaped_and_anchored() -> Result<(), EvolveError> {
+    fn money_labels_get_a_numeric_tail_and_are_escaped() -> Result<(), EvolveError> {
         let spec = apply(
             &baseline()?,
-            &Operator::AddTotalPattern {
+            &Operator::AddPattern {
+                field: "total".into(),
                 label: "TOTAL DUE".to_owned(),
             },
         )?;
@@ -320,7 +333,7 @@ mod tests {
         let first = apply(
             &baseline()?,
             &Operator::AddAlias {
-                field: Field::Vendor,
+                field: "date".into(),
                 pairs: vec![AliasPair {
                     raw: "AMZN Mktp US*2K3".to_owned(),
                     canonical: "Amazon".to_owned(),
@@ -330,7 +343,7 @@ mod tests {
         let second = apply(
             &first,
             &Operator::AddAlias {
-                field: Field::Vendor,
+                field: "date".into(),
                 pairs: vec![AliasPair {
                     raw: "AMAZON.COM*MK2".to_owned(),
                     canonical: "Amazon".to_owned(),
@@ -354,7 +367,7 @@ mod tests {
     #[test]
     fn validators_are_added_once() -> Result<(), EvolveError> {
         let operator = Operator::AddValidator {
-            field: Field::Total,
+            field: "total".into(),
             rule: Rule::MoneyPositive,
         };
         let once = apply(&baseline()?, &operator)?;
@@ -364,40 +377,34 @@ mod tests {
     }
 
     #[test]
-    fn schema_rejects_out_of_contract_operators() {
+    fn unknown_fields_and_bad_operators_are_rejected() {
+        let unknown = Operator::AddPattern {
+            field: "ghost".into(),
+            label: "TOTAL".to_owned(),
+        };
+        assert!(validate(&unknown).is_ok());
+        let spec = baseline().unwrap_or(Spec {
+            name: "empty".to_owned(),
+            steps: Vec::new(),
+        });
+        assert!(apply(&spec, &unknown).is_err());
         assert!(
-            validate(&Operator::AddAlias {
-                field: Field::Total,
-                pairs: vec![AliasPair {
-                    raw: "x".to_owned(),
-                    canonical: "y".to_owned(),
-                }],
-            })
-            .is_err()
-        );
-        assert!(
-            validate(&Operator::AddTotalPattern {
+            validate(&Operator::AddPattern {
+                field: "total".into(),
                 label: "TOTAL (.*)".to_owned(),
             })
             .is_err()
         );
         assert!(
-            validate(&Operator::AddValidator {
-                field: Field::Date,
-                rule: Rule::MoneyPositive,
-            })
-            .is_err()
-        );
-        assert!(
             validate(&Operator::ReorderPatterns {
-                field: Field::Total,
+                field: "total".into(),
                 order: vec![0, 0],
             })
             .is_err()
         );
         assert!(
             validate(&Operator::ReorderPatterns {
-                field: Field::Total,
+                field: "total".into(),
                 order: vec![1, 0],
             })
             .is_ok()
@@ -409,7 +416,7 @@ mod tests {
         let spec = apply(
             &baseline()?,
             &Operator::ReorderPatterns {
-                field: Field::Total,
+                field: "total".into(),
                 order: vec![1, 0],
             },
         )?;
@@ -422,9 +429,9 @@ mod tests {
 
     #[test]
     fn unknown_fields_in_operators_are_rejected() {
-        let json = r#"{"op":"add_total_pattern","label":"TOTAL","regex":"(.*)"}"#;
+        let json = r#"{"op":"add_pattern","label":"TOTAL","regex":"(.*)"}"#;
         assert!(serde_json::from_str::<Operator>(json).is_err());
-        let known = r#"{"op":"add_total_pattern","label":"TOTAL"}"#;
+        let known = r#"{"op":"add_pattern","field":"total","label":"TOTAL"}"#;
         assert!(serde_json::from_str::<Operator>(known).is_ok());
     }
 }

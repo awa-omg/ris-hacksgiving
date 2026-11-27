@@ -13,7 +13,7 @@ use crate::model::{ChatModel, Message, ModelMode, ToolCall};
 use crate::workspace::Workspace;
 
 const MAX_MODEL_STEPS: usize = 6;
-const SYSTEM_PROMPT: &str = "You are the RSI assistant for receipts. Use the tools to list, read, and write files, save and search notes, and inspect or label versions. Never reveal keys, absolute paths, or content from eval/ or sealed/. Always answer in English, briefly.";
+const SYSTEM_PROMPT: &str = "You are ris, the assistant inside a harness that builds a measured system for one task. Use the tools to list, read, and write files, save and search notes, and inspect or label versions. Never reveal keys, absolute paths, or content from eval/ or sealed/. Always answer in English, briefly.";
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ActionSummary {

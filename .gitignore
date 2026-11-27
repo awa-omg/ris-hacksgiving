@@ -7,3 +7,6 @@ data/
 *.log
 data-demo/
 *.tsbuildinfo
+data-live/
+data-tickets/
+data-receipts/

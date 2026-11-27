@@ -89,6 +89,12 @@ impl From<DataError> for ApiError {
             DataError::Missing { .. } => Self::unavailable(
                 "the dataset manifest is missing; run rsi-gen to create the dataset",
             ),
+            DataError::Invalid(message) => Self::invalid(message),
+            DataError::Integrity { .. } => Self::new(
+                StatusCode::CONFLICT,
+                "integrity_violation",
+                "a dataset file does not match the manifest",
+            ),
             _ => Self::internal(),
         }
     }

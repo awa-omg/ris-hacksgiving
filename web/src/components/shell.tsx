@@ -8,12 +8,13 @@ import { getOverview, type Overview } from "@/lib/rsi";
 import { modelLabel, shortHash } from "@/lib/ui";
 
 const NAV = [
-  { href: "/", index: "01", label: "Overview" },
-  { href: "/chat", index: "02", label: "Chat" },
-  { href: "/runs", index: "03", label: "Runs" },
-  { href: "/audit", index: "04", label: "Audit" },
-  { href: "/system", index: "05", label: "System" },
-  { href: "/about", index: "06", label: "About" },
+  { href: "/", index: "01", label: "Task" },
+  { href: "/build", index: "02", label: "Build" },
+  { href: "/chat", index: "03", label: "Chat" },
+  { href: "/runs", index: "04", label: "Runs" },
+  { href: "/audit", index: "05", label: "Audit" },
+  { href: "/system", index: "06", label: "System" },
+  { href: "/about", index: "07", label: "About" },
 ];
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -41,7 +42,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <aside className="rail">
         <Link href="/" className="brand">
           ris
-          <span>self-improving harness</span>
+          <span>task in · system out</span>
         </Link>
         <nav className="nav" aria-label="Main">
           {NAV.map((item) => (
@@ -53,12 +54,12 @@ export function Shell({ children }: { children: ReactNode }) {
         </nav>
         <div className="rail-foot">
           <div>
-            <span className="rail-key">model</span>
-            <span>{overview ? modelLabel(overview.health.model.name) : "—"}</span>
+            <span className="rail-key">task</span>
+            <span>{overview?.task.title ?? "—"}</span>
           </div>
           <div>
-            <span className="rail-key">mode</span>
-            <span>{overview?.health.model.mode ?? "—"}</span>
+            <span className="rail-key">model</span>
+            <span>{overview ? modelLabel(overview.health.model.name) : "—"}</span>
           </div>
           <div>
             <span className="rail-key">chain</span>

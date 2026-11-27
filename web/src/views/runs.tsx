@@ -37,11 +37,14 @@ function RunList() {
     <section className="page">
       <header className="page-head">
         <div>
-          <p className="kicker">03 / runs</p>
-          <h1 className="display">Every round, on the record.</h1>
-          <p className="lede">A run proposes candidates, measures them on validation, and decides with the sealed test untouched.</p>
+          <p className="kicker">04 / runs</p>
+          <h1 className="display">Every candidate, on the record.</h1>
+          <p className="lede">A run proposes changes, measures each one on held-out cases, and keeps only what clears the gate. The sealed test stays closed until the end.</p>
         </div>
         <div className="head-actions">
+          <Link className="btn btn-ghost btn-small" href="/build">
+            Build a task
+          </Link>
           <Link className="btn btn-ghost btn-small" href="/">
             Start a run
           </Link>
@@ -78,7 +81,7 @@ function RunList() {
               {!loading && runs.length === 0 && (
                 <tr>
                   <td colSpan={6} className="muted">
-                    No runs yet. Start one from the overview.
+                    No runs yet. Start one from the task page.
                   </td>
                 </tr>
               )}
@@ -137,7 +140,7 @@ function RunDetail({ id }: { id: string }) {
     <section className="page">
       <header className="page-head">
         <div>
-          <p className="kicker">03 / runs / {id}</p>
+          <p className="kicker">04 / runs / {id}</p>
           <h1 className="display">{run ? run.status : "Loading"}</h1>
           <p className="lede">{run ? `${run.rounds.length} rounds · baseline v${run.baseline_version ?? "—"}` : "Reading the run."}</p>
         </div>
@@ -167,7 +170,7 @@ function RunDetail({ id }: { id: string }) {
             <div className="stat">
               <div className="stat-k">Sealed test</div>
               <div className="stat-v">{run.final?.test ? percent(run.final.test.active_macro_accuracy) : "—"}</div>
-              <div className="stat-n">{run.final?.test ? `${run.final.test.examples} receipts` : "not measured in this run"}</div>
+              <div className="stat-n">{run.final?.test ? `${run.final.test.examples} cases` : "not measured in this run"}</div>
             </div>
             <div className="stat">
               <div className="stat-k">Rounds</div>

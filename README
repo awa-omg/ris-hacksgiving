@@ -1,45 +1,63 @@
 ris
-self-improving harness for receipts
+one task in, a measured system out
 
 Live demo: https://ris-demo-b6xmu.sprites.app
+Demo video (66s): https://ris-demo-b6xmu.sprites.app/demo.mp4
 For judges: https://ris-demo-b6xmu.sprites.app/about/
-Demo video: https://ris-demo-b6xmu.sprites.app/demo.mp4
-Runs: https://ris-demo-b6xmu.sprites.app/runs/?id=run-0001
-Audit: https://ris-demo-b6xmu.sprites.app/audit/
+Run 0001: https://ris-demo-b6xmu.sprites.app/runs/?id=run-0001
+Source: https://github.com/awa-omg/ris-hacksgiving
 
 What it is
-ris is a personal agent for receipts with a measurable self-improvement loop underneath. The model stays fixed. The harness changes: extraction rules, vendor and client lookups, date and total patterns, and validators. Every candidate is measured on held-out receipts, and only a measured gain is kept.
+ris takes one task: a title, an instruction, the fields to fill, and 12 to 500 labelled cases. It builds a baseline extractor, proposes method changes, measures every candidate on held-out cases, and keeps only the measured gains. The model stays fixed. The task is not receipts.
 
 The loop
-1. The model reads the failures on the training split and proposes a method change.
-2. Typed code executes the change as a spec of extract, lookup, and validate steps.
-3. Deterministic code measures it on the validation split and compares it with the active version.
-4. A change is kept only if validation improves. Otherwise it is rejected and the active version stays.
-5. The sealed test, 200 receipts the model never saw, opens once for the final comparison.
+1. Split. 60% train, 20% validation, 20% sealed. The sealed cases are never shown to the proposer.
+2. Baseline. A naive label reader becomes version 1, the number to beat.
+3. Propose. The fixed model reads training errors. Typed code turns the diagnosis into label patterns, alias tables and validators.
+4. Measure. Deterministic code scores every candidate on validation. A candidate is kept only if it gains at least 0.01.
+5. Seal. The sealed split opens once at the end. Every decision lands in a hash chain.
 
-This build
-Validation: 28.8% to 61.3% on 40 receipts.
-Sealed test: 26.9% to 60.0% on 200 receipts, 95% interval 54.9% to 64.8%.
-Three versions, two accepted changes, four rejected candidates, one run.
-Audit: hash-chained and verifiable from the Audit screen.
+Two tasks, same loop
+Live task: support ticket triage. Fields: intent, priority, order_id, refund.
+Validation 31.9% to 87.5% on 40 held-out tickets.
+Sealed test 34.1% to 87.5% on 200 tickets, 95% interval 82.8% to 90.8%.
+Exact match 55%. Eight changes kept. One run. Audit chain valid.
+
+Benchmark: receipt extraction. Fields: date, vendor, client, total.
+Validation 28.8% to 100% on 40 held-out receipts.
+Sealed test 28.5% to 100% on 200 receipts.
+Four changes kept. The fixture saturates because it has four vendors and four clients; that is the ceiling of the data, not a claim about the world.
+
+Adding a task
+In the interface: /build. Paste JSON lines with text and truth, choose the field kinds, submit.
+Through the API: POST /api/task with title, instruction, fields, examples, rounds and candidates_per_round.
+The current workspace is archived before the new task is written. POST /api/task/reset restores the seed task. Intake and reset are rate limited.
+Example payloads: examples/candidate-screening.json and examples/support-triage.json
 
 Connectors and credentials
 Inference goes through a Sprites Custom API connector. The gateway holds the model key; the Sprite only holds a connection ID. Exa search and Liquid decisions are available as tools. No model key is stored in the repository or in the Sprite environment.
 
 Stack
-Rust server and harness. C++17 native metrics library linked through FFI. Next.js static interface. Go and Bubble Tea terminal client. The deterministic evaluator is code, not an LLM judge.
+Rust server and harness. C++17 native metrics library linked through FFI. Next.js static interface. Go and Bubble Tea terminal client. The verifier is code with a fixed metric, not an LLM judge.
 
 Run locally
 cargo build --release
-./target/release/rsi-gen --out data --seed 20261127
+./target/release/rsi-gen --out data --task tickets --seed 20261127
 RSI_BIND=127.0.0.1:8080 RSI_DATA_DIR=./data RSI_WEB_DIR=./web/out RSI_MODEL_MODE=direct RSI_MODEL_BASE_URL=<openai-compatible-base> RSI_MODEL_API_KEY=<key> ./target/release/rsi-server
 cd web && npm ci && npm run build
 
+Generate your own dataset from a task file:
+./target/release/rsi-gen --out data --seed 20261127 --examples examples/candidate-screening.json
+
 For judges, five minutes
-Open the About page, then Overview, Run 0001, Chat, and Audit. In Chat, ask "Verify the audit chain" or "List the files in the inbox". Tool calls and results are visible in the inspector.
+Open /about, then Task, Run 0001, Build, Chat and Audit. In Chat, ask "What task is active?" or "Verify the audit chain". Tool calls and results are visible in the inspector.
 
 Limits
-The receipts are synthetic and in English. The task is one domain. The public demo is rate limited and has no login. The sealed test opens once per dataset. The harness evolves a typed method spec, not arbitrary code.
+The task shape is text in, labelled fields out. It is not arbitrary code generation.
+The demo tasks are synthetic and in English.
+One task is active per deployment. Adding a task archives the previous workspace.
+The sealed split opens once per dataset.
+The public demo has no login; intake is rate limited and reversible with the seed reset.
 
 License
 MIT. See LICENSE.

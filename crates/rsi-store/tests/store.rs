@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -38,12 +39,12 @@ fn metrics() -> VersionMetrics {
     VersionMetrics {
         macro_accuracy: Some(0.5),
         exact_rate: Some(0.25),
-        fields: FieldMetrics {
-            date: Some(0.5),
-            vendor: Some(0.5),
-            client: Some(0.5),
-            total: Some(0.5),
-        },
+        fields: FieldMetrics(BTreeMap::from([
+            ("date".to_owned(), 0.5),
+            ("vendor".to_owned(), 0.5),
+            ("client".to_owned(), 0.5),
+            ("total".to_owned(), 0.5),
+        ])),
         steps: 0,
         llm_calls: 0,
         cost_usd: 0.0,

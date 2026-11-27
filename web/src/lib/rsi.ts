@@ -1,7 +1,29 @@
 const BASE = process.env.NEXT_PUBLIC_RSI_API ?? "";
 
+export type TaskField = { name: string; kind: "text" | "lower" | "money" | "date" | "number" };
+export type Task = {
+  id: string;
+  title: string;
+  instruction: string;
+  fields: TaskField[];
+  source: string;
+};
+export type TaskStatus = {
+  task: Task;
+  dataset: {
+    name: string;
+    train: number;
+    validation: number;
+    sealed_test: number;
+    sealed_test_opened: boolean;
+  };
+  active: { id: number; name: string; macro_accuracy: number | null; test: boolean } | null;
+  can_reset: boolean;
+};
+
 export type Overview = {
   health: { status: string; model: { name: string; mode: string } };
+  task: Task;
   dataset: {
     train: number;
     validation: number;
@@ -36,7 +58,7 @@ export type Version = {
   status: "active" | "superseded";
   macro_accuracy: number | null;
   exact_rate: number | null;
-  fields: { date: number | null; vendor: number | null; client: number | null; total: number | null };
+  fields: Record<string, number | null>;
   steps: number;
   llm_calls: number;
   cost_usd: number;
@@ -114,6 +136,8 @@ export type Settings = {
   tools: { web_search: boolean; decide: boolean };
 };
 
+export type IntakeExample = { text: string; truth: Record<string, string> };
+
 async function readError(response: Response): Promise<string> {
   try {
     const body = (await response.json()) as { error?: { message?: string } };
@@ -130,6 +154,7 @@ async function get<T>(path: string): Promise<T> {
 }
 
 export const getOverview = () => get<Overview>("/api/overview");
+export const getTask = () => get<TaskStatus>("/api/task");
 export const getVersions = () => get<{ active: number | null; items: Version[] }>("/api/versions");
 export const getVersion = (id: number) => get<Version & { spec: unknown }>(`/api/versions/${id}`);
 export const getRuns = () => get<{ items: RunSummary[] }>("/api/runs");
@@ -164,4 +189,27 @@ export async function undoVersion(): Promise<{ active: number }> {
   const response = await fetch(`${BASE}/api/versions/undo`, { method: "POST" });
   if (!response.ok) throw new Error(await readError(response));
   return (await response.json()) as { active: number };
+}
+
+export async function submitTask(input: {
+  title: string;
+  instruction: string;
+  fields: TaskField[];
+  examples: IntakeExample[];
+  rounds: number;
+  candidates_per_round: number;
+}): Promise<{ task: Task; run: { id: string }; archive: string }> {
+  const response = await fetch(`${BASE}/api/task`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as { task: Task; run: { id: string }; archive: string };
+}
+
+export async function resetTask(): Promise<{ ok: boolean; archive: string }> {
+  const response = await fetch(`${BASE}/api/task/reset`, { method: "POST" });
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as { ok: boolean; archive: string };
 }

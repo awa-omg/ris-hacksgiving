@@ -20,7 +20,7 @@ import {
   type ToolInfo,
   type Version,
 } from "@/lib/rsi";
-import { count, percent, shortHash, time } from "@/lib/ui";
+import { count, percent, points, shortHash, time } from "@/lib/ui";
 
 export function OverviewView() {
   const router = useRouter();
@@ -31,8 +31,8 @@ export function OverviewView() {
   const [tools, setTools] = useState<ToolInfo[]>([]);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [rounds, setRounds] = useState(2);
-  const [candidates, setCandidates] = useState(4);
+  const [rounds, setRounds] = useState(6);
+  const [candidates, setCandidates] = useState(8);
   const [starting, setStarting] = useState(false);
 
   const load = useCallback(async () => {
@@ -56,6 +56,8 @@ export function OverviewView() {
         } catch {
           setLatest(null);
         }
+      } else {
+        setLatest(null);
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not read the harness.");
@@ -82,29 +84,106 @@ export function OverviewView() {
   const active = overview?.active ?? null;
   const busy = overview?.latest_run !== null && overview?.latest_run !== undefined && ["queued", "running"].includes(overview.latest_run.status);
   const ready = tools.filter((tool) => tool.configured).length;
+  const baseline = latest?.final?.validation.baseline ?? versions[0]?.macro_accuracy ?? null;
+  const validation = latest?.final?.validation.active ?? active?.macro_accuracy ?? null;
+  const sealed = latest?.final?.test?.active_macro_accuracy ?? null;
+  const gain = baseline !== null && validation !== null ? validation - baseline : null;
 
   return (
     <section className="page">
-      <header className="page-head">
-        <div>
-          <p className="kicker">01 / overview</p>
-          <h1 className="display">The harness, measured.</h1>
-          <p className="lede">
-            A fixed model proposes changes to its own method. Each candidate is measured on held-out receipts, and only the
-            measured gains persist.
+      <header className="hero">
+        <div className="hero-copy">
+          <p className="kicker">01 / task</p>
+          <h1 className="display hero-title">Give it a task. It builds the system.</h1>
+          <p className="lede hero-lede">
+            One task, the fields to fill, and worked examples. ris writes a baseline, proposes changes, measures every
+            candidate on cases it held back, and keeps only the measured gains. The model stays fixed. The system is what
+            moves.
           </p>
+          <div className="hero-actions">
+            <Link className="btn" href="/build">
+              Build a system
+            </Link>
+            <Link className="btn btn-ghost" href={latest ? `/runs/?id=${encodeURIComponent(latest.id)}` : "/runs"}>
+              {latest ? "Open the last run" : "See the runs"}
+            </Link>
+            <Link className="btn btn-ghost btn-small" href="/about">
+              Five-minute tour
+            </Link>
+          </div>
         </div>
-        <div className="head-actions">
-          <Link className="btn btn-ghost btn-small" href="/system">
-            System
-          </Link>
-          <Link className="btn btn-ghost btn-small" href="/audit">
-            Chain
-          </Link>
-        </div>
+        <aside className="proof" aria-label="Measured results">
+          <div className="proof-head">
+            <span className="rail-key">This deployment</span>
+            <span className={`chip ${gain !== null && gain > 0 ? "chip-ok" : ""}`}>{gain !== null ? points(gain) : "no run yet"}</span>
+          </div>
+          <div className="proof-row">
+            <span className="proof-k">Baseline</span>
+            <span className="proof-v num">{percent(baseline)}</span>
+          </div>
+          <div className="proof-row proof-row-accent">
+            <span className="proof-k">Validation now</span>
+            <span className="proof-v num">{percent(validation)}</span>
+          </div>
+          <div className="proof-row">
+            <span className="proof-k">Sealed test</span>
+            <span className="proof-v num">{percent(sealed)}</span>
+          </div>
+          <div className="proof-foot">
+            <span>{overview ? `${overview.versions} versions` : "—"}</span>
+            <span>{overview ? `${overview.audit.entries} audit entries` : "—"}</span>
+            <span>{overview ? `${overview.audit.valid ? "chain valid" : "chain broken"}` : "—"}</span>
+          </div>
+        </aside>
       </header>
 
       {error !== null && <div className="note note-bad">{error}</div>}
+
+      <section className="panel" aria-label="Current task">
+        <div className="panel-head">
+          <h2>Current task</h2>
+          <div className="head-actions">
+            <span className="chip">{overview?.task.source ?? "—"}</span>
+            <Link className="btn btn-ghost btn-small" href="/build">
+              Replace task
+            </Link>
+          </div>
+        </div>
+        <div className="panel-body task-card">
+          <div>
+            <h3 className="task-title">{overview?.task.title ?? "Reading the task"}</h3>
+            <p className="task-instruction">{overview?.task.instruction ?? "—"}</p>
+          </div>
+          <div className="task-fields">
+            {(overview?.task.fields ?? []).map((field) => (
+              <span className="field-chip" key={field.name}>
+                <span className="mono">{field.name}</span>
+                <span>{field.kind}</span>
+              </span>
+            ))}
+          </div>
+          <dl className="task-splits">
+            <div>
+              <dt>Train</dt>
+              <dd className="num">{count(overview?.dataset.train)}</dd>
+            </div>
+            <div>
+              <dt>Validation</dt>
+              <dd className="num">{count(overview?.dataset.validation)}</dd>
+            </div>
+            <div>
+              <dt>Sealed</dt>
+              <dd className="num">{count(overview?.dataset.sealed_test)}</dd>
+            </div>
+            <div>
+              <dt>Cases</dt>
+              <dd className="num">
+                {count((overview?.dataset.train ?? 0) + (overview?.dataset.validation ?? 0) + (overview?.dataset.sealed_test ?? 0))}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
 
       <div className="stats">
         <div className="stat">
@@ -114,13 +193,15 @@ export function OverviewView() {
         </div>
         <div className="stat">
           <div className="stat-k">Validation</div>
-          <div className="stat-v">{percent(active?.macro_accuracy)}</div>
-          <div className="stat-n">on {count(overview?.dataset.validation)} receipts</div>
+          <div className="stat-v">{percent(validation)}</div>
+          <div className="stat-n">
+            from {percent(baseline)} · {count(overview?.dataset.validation)} held-out cases
+          </div>
         </div>
         <div className="stat">
           <div className="stat-k">Sealed test</div>
-          <div className="stat-v">{overview?.dataset.sealed_test_opened ? "open" : "sealed"}</div>
-          <div className="stat-n">{count(overview?.dataset.sealed_test)} receipts, opened once</div>
+          <div className="stat-v">{sealed !== null ? percent(sealed) : overview?.dataset.sealed_test_opened ? "opened" : "sealed"}</div>
+          <div className="stat-n">{count(overview?.dataset.sealed_test)} cases, opened once</div>
         </div>
         <div className="stat">
           <div className="stat-k">Audit chain</div>
@@ -129,13 +210,13 @@ export function OverviewView() {
         </div>
       </div>
 
-      <section className="command" aria-label="Start a run">
+      <section className="command" aria-label="Run the harness">
         <div>
-          <p className="kicker">Run the harness</p>
-          <p className="lede">
+          <p className="kicker">Run the harness again</p>
+          <p className="lede" style={{ marginTop: 6 }}>
             {busy
               ? "A run is in progress. Open it to follow the round."
-              : "The model proposes operators, the verifier measures them, and the winner is kept only if it beats validation."}
+              : "The proposer reads the training errors, the verifier scores each candidate on validation, and the winner is kept only if it clears the gate."}
           </p>
           <div className="command-fields" style={{ marginTop: 12 }}>
             <div className="field">
@@ -145,7 +226,7 @@ export function OverviewView() {
                 className="input num"
                 type="number"
                 min={1}
-                max={3}
+                max={8}
                 value={rounds}
                 onChange={(event) => setRounds(Number(event.target.value))}
               />
@@ -192,14 +273,14 @@ export function OverviewView() {
                 </Link>
               </>
             ) : (
-              <p className="muted">No runs yet. Start one above.</p>
+              <p className="muted">No runs yet. Start one above, or add your own task.</p>
             )}
           </div>
         </section>
 
         <section className="panel" aria-label="Versions">
           <div className="panel-head">
-            <h2>Versions</h2>
+            <h2>Kept versions</h2>
             <Link className="btn btn-ghost btn-small" href="/system">
               Inspect
             </Link>
@@ -209,7 +290,7 @@ export function OverviewView() {
               <thead>
                 <tr>
                   <th>ID</th>
-                  <th>Method</th>
+                  <th>Change</th>
                   <th>Macro</th>
                   <th>Status</th>
                 </tr>
@@ -239,7 +320,7 @@ export function OverviewView() {
       </div>
 
       <div className="split">
-        <section className="panel" aria-label="Tools">
+        <section className="panel" aria-label="Harness">
           <div className="panel-head">
             <h2>Harness</h2>
             <span className="chip">{ready}/{tools.length} ready</span>
@@ -252,13 +333,13 @@ export function OverviewView() {
               <dd>{settings?.model.mode ?? "—"}</dd>
               <dt>Budget</dt>
               <dd className="num">${settings?.budget_usd.toFixed(2) ?? "—"} per run</dd>
-              <dt>Dataset</dt>
+              <dt>Splits</dt>
               <dd className="num">
                 {count(overview?.dataset.train)} train · {count(overview?.dataset.validation)} validation ·{" "}
                 {count(overview?.dataset.sealed_test)} sealed
               </dd>
-              <dt>Inbox</dt>
-              <dd className="num">{count(overview?.dataset.inbox)} files</dd>
+              <dt>Verifier</dt>
+              <dd>deterministic code, fixed metric</dd>
             </dl>
             <div className="tool-grid" style={{ marginTop: 12 }}>
               <div className="tool-pill">
@@ -295,6 +376,29 @@ export function OverviewView() {
           </div>
         </section>
       </div>
+
+      <section className="panel" aria-label="How it works">
+        <div className="panel-head">
+          <h2>How it works</h2>
+          <span className="chip">one loop, no hand-waving</span>
+        </div>
+        <div className="panel-body">
+          <ol className="steps steps-four">
+            <li>
+              <strong>Task in.</strong> A title, an instruction, the fields, and 12 to 500 labeled cases.
+            </li>
+            <li>
+              <strong>System out.</strong> A typed extraction spec: patterns, alias tables, normalizers and validators.
+            </li>
+            <li>
+              <strong>Measured.</strong> Every candidate is scored by code on held-out validation; a gain under 0.01 is rejected.
+            </li>
+            <li>
+              <strong>Proven.</strong> The sealed split opens once. Each kept version, rejection and undo is hash-chained.
+            </li>
+          </ol>
+        </div>
+      </section>
     </section>
   );
 }

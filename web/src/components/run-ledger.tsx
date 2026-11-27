@@ -43,7 +43,7 @@ export function RunLedger({ run, compact = false }: { run: Run; compact?: boolea
         <div className="mini-row">
           <span>Sealed test</span>
           <span className="num">
-            {percent(run.final.test.active_macro_accuracy)} on {run.final.test.examples} receipts
+            {percent(run.final.test.active_macro_accuracy)} on {run.final.test.examples} cases
           </span>
         </div>
       )}

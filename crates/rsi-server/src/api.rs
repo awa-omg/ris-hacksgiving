@@ -1,21 +1,25 @@
 use std::convert::Infallible;
+use std::fs;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use axum::body::Bytes;
 use axum::extract::rejection::BytesRejection;
-use axum::extract::{ConnectInfo, FromRequestParts, Path, Query, State};
+use axum::extract::{ConnectInfo, FromRequestParts, Path as AxumPath, Query, State};
 use axum::http::StatusCode;
 use axum::http::request::Parts;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use rsi_agent::{Area, ModelMode};
-use rsi_data::{Dataset, Split};
+use rsi_data::{
+    Dataset, RawExample, Split, TASK_FILE, TaskField, TaskInput, build_task_dataset, from_input,
+};
 use rsi_evolve::{DeterministicProposer, EvolveSettings, LlmProposer, Proposer, RunPlan, execute};
 use rsi_store::{
     CandidateRecord, Decision, FinalResult, RoundRecord, RunRecord, RunStatus, RunTest,
-    VersionRecord,
+    VersionRecord, now_rfc3339,
 };
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -57,6 +61,13 @@ pub fn router(state: AppState) -> Router {
         .route("/settings", get(settings))
         .route("/tools", get(tools))
         .route("/files", get(files))
+        .route(
+            "/task",
+            get(current_task)
+                .post(intake_task)
+                .layer(axum::extract::DefaultBodyLimit::max(12 * 1024 * 1024)),
+        )
+        .route("/task/reset", post(reset_task))
         .fallback(api_not_found)
         .method_not_allowed_fallback(api_method_not_allowed)
         .with_state(state)
@@ -86,8 +97,10 @@ async fn dataset(State(state): State<AppState>) -> Result<Json<Value>, ApiError>
     let dataset = Dataset::open(state.data_dir())?;
     let sealed_test_opened = state.store().seal(dataset.manifest_sha256())?.is_some();
     let inbox_files = state.agent().workspace().list(Area::Inbox)?.len();
+    let task = dataset.task()?;
     Ok(Json(json!({
         "name": dataset.name(),
+        "task": task,
         "splits": {
             "train": dataset.split_count(Split::Train),
             "validation": dataset.split_count(Split::Validation),
@@ -111,7 +124,7 @@ async fn list_versions(State(state): State<AppState>) -> Result<Json<Value>, Api
 
 async fn get_version(
     State(state): State<AppState>,
-    Path(id): Path<String>,
+    AxumPath(id): AxumPath<String>,
 ) -> Result<Json<Value>, ApiError> {
     let not_found = || ApiError::not_found("version not found");
     let id = id.parse::<u64>().map_err(|_| not_found())?;
@@ -229,7 +242,7 @@ async fn list_runs(State(state): State<AppState>) -> Result<Json<Value>, ApiErro
 
 async fn get_run(
     State(state): State<AppState>,
-    Path(id): Path<String>,
+    AxumPath(id): AxumPath<String>,
 ) -> Result<Json<Value>, ApiError> {
     let run = state
         .store()
@@ -316,8 +329,10 @@ async fn overview(State(state): State<AppState>) -> Result<Json<Value>, ApiError
         .iter()
         .filter(|tool| tool["configured"].as_bool().unwrap_or(false))
         .count();
+    let task = dataset.task()?;
     Ok(Json(json!({
         "health": {"status": "ok", "model": {"name": state.model_name(), "mode": state.mode().as_str()}},
+        "task": task,
         "dataset": {
             "train": dataset.split_count(Split::Train),
             "validation": dataset.split_count(Split::Validation),
@@ -416,6 +431,195 @@ async fn files(State(state): State<AppState>) -> Result<Json<Value>, ApiError> {
     })))
 }
 
+const MAX_INTAKE_EXAMPLES: usize = 500;
+const DEFAULT_INTAKE_ROUNDS: u32 = 6;
+const DEFAULT_INTAKE_CANDIDATES: u32 = 8;
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct IntakeRequest {
+    title: String,
+    instruction: String,
+    fields: Vec<TaskField>,
+    examples: Vec<RawExample>,
+    #[serde(default)]
+    rounds: Option<u32>,
+    #[serde(default)]
+    candidates_per_round: Option<u32>,
+}
+
+async fn current_task(State(state): State<AppState>) -> Result<Json<Value>, ApiError> {
+    let dataset = Dataset::open(state.data_dir())?;
+    let task = dataset.task()?;
+    let active = state
+        .store()
+        .active_version_id()?
+        .and_then(|id| state.store().version(id).ok().flatten());
+    Ok(Json(json!({
+        "task": task,
+        "dataset": {
+            "name": dataset.name(),
+            "train": dataset.split_count(Split::Train),
+            "validation": dataset.split_count(Split::Validation),
+            "sealed_test": dataset.split_count(Split::SealedTest),
+            "sealed_test_opened": state.store().seal(dataset.manifest_sha256())?.is_some(),
+        },
+        "active": active.map(|record| json!({
+            "id": record.id,
+            "name": record.name,
+            "macro_accuracy": record.metrics.macro_accuracy,
+            "test": record.metrics.test.is_some(),
+        })),
+        "can_reset": state.data_dir().join("seed").join("manifest.json").is_file(),
+    })))
+}
+
+async fn intake_task(
+    State(state): State<AppState>,
+    ClientIp(client): ClientIp,
+    body: Result<Bytes, BytesRejection>,
+) -> Result<Response, ApiError> {
+    limit(&state, Endpoint::Intake, client)?;
+    if state.run_in_progress() {
+        return Err(ApiError::conflict(
+            "run_in_progress",
+            "a run is in progress; wait for it to finish before adding a task",
+        ));
+    }
+    let request: IntakeRequest = parse_body(body)?;
+    if request.examples.len() > MAX_INTAKE_EXAMPLES {
+        return Err(ApiError::invalid(format!(
+            "a submitted task is limited to {MAX_INTAKE_EXAMPLES} examples"
+        )));
+    }
+    let input = TaskInput {
+        title: request.title,
+        instruction: request.instruction,
+        fields: request.fields,
+        examples: request.examples,
+    };
+    let (task, examples) = from_input(input.clone(), "intake")?;
+    let seed = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(7, |elapsed| elapsed.as_secs());
+    let archive = archive_workspace(state.data_dir())?;
+    let manifest = match build_task_dataset(state.data_dir(), input, seed) {
+        Ok(manifest) => manifest,
+        Err(error) => {
+            let _ = restore_workspace(&archive, state.data_dir());
+            return Err(error.into());
+        }
+    };
+    let record = start_run(
+        &state,
+        request.rounds.unwrap_or(DEFAULT_INTAKE_ROUNDS),
+        request
+            .candidates_per_round
+            .unwrap_or(DEFAULT_INTAKE_CANDIDATES),
+    )?;
+    state.store().append_audit(
+        "task.intake",
+        json!({
+            "task": task.id,
+            "title": task.title,
+            "examples": examples.len(),
+            "archive": archive.display().to_string(),
+        }),
+    )?;
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(json!({
+            "task": task,
+            "dataset": {
+                "train": manifest.splits.get("train"),
+                "validation": manifest.splits.get("validation"),
+                "sealed_test": manifest.splits.get("sealed_test"),
+            },
+            "run": {"id": record.id, "status": "queued"},
+            "archive": archive.display().to_string(),
+        })),
+    )
+        .into_response())
+}
+
+async fn reset_task(
+    State(state): State<AppState>,
+    ClientIp(client): ClientIp,
+) -> Result<Json<Value>, ApiError> {
+    limit(&state, Endpoint::Intake, client)?;
+    if state.run_in_progress() {
+        return Err(ApiError::conflict(
+            "run_in_progress",
+            "a run is in progress; wait for it to finish before resetting",
+        ));
+    }
+    let seed = state.data_dir().join("seed");
+    if !seed.join("manifest.json").is_file() {
+        return Err(ApiError::conflict(
+            "no_seed",
+            "this deployment does not ship a seed task",
+        ));
+    }
+    let archive = archive_workspace(state.data_dir())?;
+    copy_dir(&seed, state.data_dir())?;
+    Ok(Json(json!({
+        "ok": true,
+        "archive": archive.display().to_string(),
+    })))
+}
+
+fn archive_workspace(data_dir: &Path) -> Result<PathBuf, ApiError> {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.subsec_nanos());
+    let stamp = format!("{}-{nanos:09}", now_rfc3339().replace(':', "-"));
+    let archive = data_dir.join("archive").join(stamp);
+    fs::create_dir_all(&archive).map_err(|_| ApiError::internal())?;
+    for name in [
+        "manifest.json",
+        TASK_FILE,
+        "eval",
+        "sealed",
+        "inbox",
+        "outbox",
+        "state",
+        "sessions",
+        "attachments",
+    ] {
+        let from = data_dir.join(name);
+        if from.exists() {
+            fs::rename(&from, archive.join(name)).map_err(|_| ApiError::internal())?;
+        }
+    }
+    for name in ["inbox", "outbox"] {
+        fs::create_dir_all(data_dir.join(name)).map_err(|_| ApiError::internal())?;
+    }
+    Ok(archive)
+}
+
+fn restore_workspace(archive: &Path, data_dir: &Path) -> Result<(), ApiError> {
+    copy_dir(archive, data_dir)?;
+    for name in ["inbox", "outbox"] {
+        fs::create_dir_all(data_dir.join(name)).map_err(|_| ApiError::internal())?;
+    }
+    Ok(())
+}
+
+fn copy_dir(from: &Path, to: &Path) -> Result<(), ApiError> {
+    fs::create_dir_all(to).map_err(|_| ApiError::internal())?;
+    for entry in fs::read_dir(from).map_err(|_| ApiError::internal())? {
+        let entry = entry.map_err(|_| ApiError::internal())?;
+        let target = to.join(entry.file_name());
+        let kind = entry.file_type().map_err(|_| ApiError::internal())?;
+        if kind.is_dir() {
+            copy_dir(&entry.path(), &target)?;
+        } else {
+            fs::copy(entry.path(), target).map_err(|_| ApiError::internal())?;
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn limit(state: &AppState, endpoint: Endpoint, client: IpAddr) -> Result<(), ApiError> {
     state
         .limiter()
@@ -458,12 +662,7 @@ fn version_json(record: &VersionRecord, active: Option<u64>) -> Value {
         "status": if Some(record.id) == active { "active" } else { "superseded" },
         "macro_accuracy": metrics.macro_accuracy,
         "exact_rate": metrics.exact_rate,
-        "fields": {
-            "date": metrics.fields.date,
-            "vendor": metrics.fields.vendor,
-            "client": metrics.fields.client,
-            "total": metrics.fields.total,
-        },
+        "fields": metrics.fields.0,
         "steps": metrics.steps,
         "llm_calls": metrics.llm_calls,
         "cost_usd": metrics.cost_usd,

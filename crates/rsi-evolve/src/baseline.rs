@@ -1,4 +1,5 @@
 use rsi_core::{Example, Spec};
+use rsi_data::Task;
 use rsi_store::{Store, VersionRecord, now_rfc3339};
 use serde_json::json;
 
@@ -7,34 +8,39 @@ use crate::measure::{measure, metrics_for};
 
 pub const BASELINE_NAME: &str = "baseline";
 
-const BASELINE_JSON: &str = r#"{"name":"baseline","steps":[
-    {"op":"extract","field":"date","patterns":["(?m)^Date:[ \\t]*(\\S+)"],"normalize":"date"},
-    {"op":"extract","field":"vendor","patterns":["(?m)^Vendor:[ \\t]*(.+)$"],"normalize":"text"},
-    {"op":"extract","field":"client","patterns":["(?m)^Client:[ \\t]*(.+)$"],"normalize":"text"},
-    {"op":"extract","field":"total","patterns":["TOTAL[ \\t:]*([0-9.,]+)"],"normalize":"money"}
-]}"#;
-
-pub fn baseline_spec() -> Result<Spec, EvolveError> {
-    Ok(Spec::from_json(BASELINE_JSON)?)
+pub fn baseline_spec(task: &Task) -> Result<Spec, EvolveError> {
+    let spec = task.baseline_spec();
+    if spec.steps.is_empty() {
+        return Err(EvolveError::Proposal(
+            "the task has no fields to extract".to_owned(),
+        ));
+    }
+    Ok(spec)
 }
 
 pub fn ensure_baseline(
     store: &Store,
     validation: &[Example],
+    spec: &Spec,
 ) -> Result<VersionRecord, EvolveError> {
     let existing = store
         .versions()?
         .into_iter()
         .find(|record| record.parent.is_none());
-    let root = existing.map_or_else(|| create_baseline(store, validation), Ok)?;
+    let root = existing.map_or_else(|| create_baseline(store, validation, spec), Ok)?;
     if store.active_version_id()?.is_none() {
         store.set_active_version(root.id)?;
     }
     Ok(root)
 }
 
-fn create_baseline(store: &Store, validation: &[Example]) -> Result<VersionRecord, EvolveError> {
-    let spec = baseline_spec()?;
+fn create_baseline(
+    store: &Store,
+    validation: &[Example],
+    spec: &Spec,
+) -> Result<VersionRecord, EvolveError> {
+    let mut spec = spec.clone();
+    BASELINE_NAME.clone_into(&mut spec.name);
     let measured = measure(&spec, validation)?;
     let record = VersionRecord {
         id: store.next_version_id()?,

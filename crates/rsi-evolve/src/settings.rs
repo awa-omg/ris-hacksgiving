@@ -1,7 +1,7 @@
 use crate::error::EvolveError;
 
 pub const MIN_GAIN: f64 = 0.01;
-pub const MAX_ROUNDS: u32 = 3;
+pub const MAX_ROUNDS: u32 = 8;
 pub const MAX_CANDIDATES: u32 = 12;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -75,9 +75,9 @@ mod tests {
     #[test]
     fn rounds_and_candidates_are_validated_at_both_limits() {
         assert!(EvolveSettings::new(1, 1, 1.0).is_ok());
-        assert!(EvolveSettings::new(3, 12, 1.0).is_ok());
+        assert!(EvolveSettings::new(8, 12, 1.0).is_ok());
         assert!(EvolveSettings::new(0, 1, 1.0).is_err());
-        assert!(EvolveSettings::new(4, 1, 1.0).is_err());
+        assert!(EvolveSettings::new(9, 1, 1.0).is_err());
         assert!(EvolveSettings::new(1, 0, 1.0).is_err());
         assert!(EvolveSettings::new(1, 13, 1.0).is_err());
         assert!(EvolveSettings::new(1, 1, f64::NAN).is_err());

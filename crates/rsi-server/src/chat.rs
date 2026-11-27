@@ -433,6 +433,21 @@ fn system_prompt(state: &AppState) -> String {
             )
         },
     );
+    let task_text = dataset
+        .as_ref()
+        .and_then(|dataset| dataset.task().ok())
+        .map_or_else(
+            || "unavailable".to_owned(),
+            |task| {
+                let fields = task
+                    .fields
+                    .iter()
+                    .map(|field| format!("{} ({})", field.name, field.kind.as_str()))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                format!("{}: {}. Fields: {fields}.", task.title, task.instruction)
+            },
+        );
     let active_text = active.as_ref().map_or_else(
         || "none".to_owned(),
         |version| {
@@ -448,10 +463,11 @@ fn system_prompt(state: &AppState) -> String {
         },
     );
     format!(
-        "You are ris, the assistant inside a self-improving agent. You can inspect the system and operate it through tools. \
+        "You are ris, the assistant inside a harness that builds and measures a system for one task. You can inspect the system and operate it through tools. \
 Answer in English, concretely, and use tools instead of guessing. Quote numbers from tool results. Before starting a run, state the rounds and candidates. \
 Never reveal keys, absolute paths, or content from eval/ or sealed/. If a tool fails, say what failed.\n\
-Use web_search for current external facts and decide for calibrated choices or risk calls. Do not use decide for arithmetic or for the RSI verifier.\n\
+Use web_search for current external facts and decide for calibrated choices or risk calls. Do not use decide for arithmetic or for the verifier.\n\
+Task: {task_text}\n\
 Current state: active {active_text}; {versions} versions; {runs} runs; dataset {counts}; model {}.",
         state.model_name()
     )

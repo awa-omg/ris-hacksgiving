@@ -1,21 +1,20 @@
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use rsi_agent::{BoxFuture, ChatModel, Message, Usage};
-use rsi_core::Field;
+use rsi_core::{Normalizer, Rule, Spec};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::error::EvolveError;
-use crate::operator::{AliasPair, Operator, validate};
-use crate::proposer::{Proposal, ProposalContext, Proposer};
+use crate::operator::{AliasPair, Operator, extraction, validate};
+use crate::proposer::{Proposal, ProposalContext, Proposer, deterministic_operators};
 use crate::settings::Prices;
 
 const MAX_OUTPUT_TOKENS: u64 = 4_096;
 const SAMPLES_PER_FIELD: usize = 3;
 const EXCERPT_CHARS: usize = 600;
-const RETRY_PROMPT: &str = "That reply was not valid JSON for the schema. Return only {\"operators\": [...]} with 1 or 2 valid operators. Use vendor, client, date, or total as the field. Use plain labels without a colon.";
-
-const SYSTEM_PROMPT: &str = "You optimize extraction rules for receipts. Reply only with JSON of the form {\"operators\": [...]} and do not invent fields or regular expressions. Allowed operators: {\"op\": \"add_alias\", \"field\": \"vendor\" or \"client\", \"pairs\": [{\"raw\": \"text as it appears\", \"canonical\": \"canonical name\"}]}; {\"op\": \"add_total_pattern\", \"label\": \"label of the total line\"}; {\"op\": \"add_date_pattern\", \"label\": \"label of the date line\"}; {\"op\": \"add_validator\", \"field\": \"total\", \"rule\": \"money_positive\"} or {\"op\": \"add_validator\", \"field\": \"date\", \"rule\": \"iso_date\"}; {\"op\": \"reorder_patterns\", \"field\": \"total\", \"order\": [indices]}.";
+const RETRY_PROMPT: &str = "That reply was not valid JSON for the schema. Return only {\"operators\": [...]} with 1 or 2 valid operators. Use only the field names listed in the system message, and plain labels without a colon.";
 
 pub struct LlmProposer {
     model: Arc<dyn ChatModel>,
@@ -86,6 +85,7 @@ impl Proposer for LlmProposer {
                     (operators, rejected) = parse_operators(&raw, context.max_operators);
                 }
             }
+            operators = merge_deterministic(&context, operators)?;
             Ok(Proposal {
                 operators,
                 llm_calls: calls,
@@ -98,22 +98,84 @@ impl Proposer for LlmProposer {
     }
 }
 
+fn merge_deterministic(
+    context: &ProposalContext<'_>,
+    mut operators: Vec<Operator>,
+) -> Result<Vec<Operator>, EvolveError> {
+    let mut seen: BTreeSet<String> = operators
+        .iter()
+        .filter_map(|operator| serde_json::to_string(operator).ok())
+        .collect();
+    for operator in deterministic_operators(context.spec, context.train, context.report)? {
+        if operators.len() >= context.max_operators {
+            break;
+        }
+        let key = serde_json::to_string(&operator)?;
+        if seen.insert(key) {
+            operators.push(operator);
+        }
+    }
+    Ok(operators)
+}
+
 fn build_messages(context: &ProposalContext<'_>) -> Result<Vec<Message>, EvolveError> {
     let spec = serde_json::to_string(context.spec)?;
+    let fields = field_table(context.spec);
+    let system = format!(
+        "You improve an extraction program for this task: {}\n\nFields and normalizers:\n{fields}\n\nReply only with JSON of the form {{\"operators\": [...]}} and do not invent fields or regular expressions. Allowed operators: {{\"op\": \"add_pattern\", \"field\": \"<field>\", \"label\": \"text that appears before the colon\"}}; {{\"op\": \"add_alias\", \"field\": \"<field>\", \"pairs\": [{{\"raw\": \"text as extracted\", \"canonical\": \"value written in the labels\"}}]}}; {{\"op\": \"add_validator\", \"field\": \"<field>\", \"rule\": \"non_empty\" or \"money_positive\" or \"iso_date\" or \"number\"}}; {{\"op\": \"reorder_patterns\", \"field\": \"<field>\", \"order\": [pattern indexes]}}. Use only the field names above. Labels are plain text without a colon or regex.",
+        context.instruction
+    );
     let samples = error_samples(context);
     let user = format!(
         "Current spec:\n{spec}\n\nSample errors from the train split:\n{samples}\n\nPropose up to {} operators.",
         context.max_operators
     );
-    Ok(vec![
-        Message::System(SYSTEM_PROMPT.to_owned()),
-        Message::User(user),
-    ])
+    Ok(vec![Message::System(system), Message::User(user)])
+}
+
+fn field_table(spec: &Spec) -> String {
+    let mut lines = Vec::new();
+    for field in spec.fields() {
+        let (normalize, rule) = extraction(spec, &field)
+            .map_or(("text", "non_empty"), |(_, normalize)| {
+                let rule = match normalize {
+                    Normalizer::Money => Rule::MoneyPositive,
+                    Normalizer::Date => Rule::IsoDate,
+                    Normalizer::Number => Rule::Number,
+                    Normalizer::Text | Normalizer::Lower => Rule::NonEmpty,
+                };
+                (normalize_word(normalize), rule_name(rule))
+            });
+        lines.push(format!(
+            "- {} ({normalize}; validator {rule})",
+            field.as_str()
+        ));
+    }
+    lines.join("\n")
+}
+
+fn normalize_word(normalize: Normalizer) -> &'static str {
+    match normalize {
+        Normalizer::Text => "text",
+        Normalizer::Lower => "lower",
+        Normalizer::Money => "money",
+        Normalizer::Date => "date",
+        Normalizer::Number => "number",
+    }
+}
+
+fn rule_name(rule: Rule) -> &'static str {
+    match rule {
+        Rule::NonEmpty => "non_empty",
+        Rule::MoneyPositive => "money_positive",
+        Rule::IsoDate => "iso_date",
+        Rule::Number => "number",
+    }
 }
 
 fn error_samples(context: &ProposalContext<'_>) -> String {
     let mut samples: Vec<Value> = Vec::new();
-    for field in Field::ALL {
+    for field in context.report.fields() {
         for sample in context.report.samples(field).iter().take(SAMPLES_PER_FIELD) {
             let Some(example) = context.train.get(sample.index) else {
                 continue;
@@ -175,14 +237,7 @@ fn clean_value(mut value: Value) -> Value {
     if let Some(object) = value.as_object_mut() {
         for key in ["op", "field", "rule"] {
             if let Some(Value::String(text)) = object.get_mut(key) {
-                let cleaned = text.trim().to_lowercase();
-                *text = match cleaned.as_str() {
-                    "proveedor" => "vendor".to_owned(),
-                    "cliente" => "client".to_owned(),
-                    "fecha" => "date".to_owned(),
-                    "importe" => "total".to_owned(),
-                    _ => cleaned,
-                };
+                *text = text.trim().to_lowercase();
             }
         }
         if let Some(Value::String(label)) = object.get_mut("label") {
@@ -205,10 +260,8 @@ fn clean_value(mut value: Value) -> Value {
 
 fn sanitize(operator: Operator) -> Operator {
     match operator {
-        Operator::AddTotalPattern { label } => Operator::AddTotalPattern {
-            label: clean_label(&label),
-        },
-        Operator::AddDatePattern { label } => Operator::AddDatePattern {
+        Operator::AddPattern { field, label } => Operator::AddPattern {
+            field,
             label: clean_label(&label),
         },
         Operator::AddAlias { field, pairs } => {
@@ -295,10 +348,10 @@ mod tests {
     fn valid_operators_pass_and_invalid_ones_are_counted() {
         let content = r#"Here you go:
         {"operators": [
-            {"op": "add_total_pattern", "label": "TOTAL A PAGAR"},
+            {"op": "add_pattern", "field": "total", "label": "TOTAL A PAGAR"},
             {"op": "add_alias", "field": "vendor", "pairs": [{"raw": "AMZN Mktp", "canonical": "Amazon"}]},
-            {"op": "add_total_pattern", "label": "TOTAL (.*)"},
-            {"op": "add_total_pattern", "label": "TOTAL", "regex": ".*"},
+            {"op": "add_pattern", "field": "total", "label": "TOTAL (.*)"},
+            {"op": "add_pattern", "field": "total", "label": "TOTAL", "regex": ".*"},
             {"op": "teleport"}
         ]}"#;
         let (operators, rejected) = parse_operators(content, 12);
@@ -309,8 +362,8 @@ mod tests {
     #[test]
     fn the_operator_limit_is_enforced() {
         let content = r#"{"operators": [
-            {"op": "add_total_pattern", "label": "TOTAL A PAGAR"},
-            {"op": "add_date_pattern", "label": "Fecha"}
+            {"op": "add_pattern", "field": "total", "label": "TOTAL A PAGAR"},
+            {"op": "add_pattern", "field": "date", "label": "Fecha"}
         ]}"#;
         let (operators, rejected) = parse_operators(content, 1);
         assert_eq!(operators.len(), 1);
@@ -322,5 +375,11 @@ mod tests {
         let (operators, rejected) = parse_operators("no json here", 12);
         assert!(operators.is_empty());
         assert_eq!(rejected, 1);
+    }
+
+    #[test]
+    fn rules_are_named_for_the_prompt() {
+        assert_eq!(rule_name(Rule::MoneyPositive), "money_positive");
+        assert_eq!(normalize_word(Normalizer::Lower), "lower");
     }
 }

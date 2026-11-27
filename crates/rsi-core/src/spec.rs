@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -17,6 +17,8 @@ pub enum Normalizer {
     Text,
     Money,
     Date,
+    Number,
+    Lower,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -25,6 +27,7 @@ pub enum Rule {
     NonEmpty,
     MoneyPositive,
     IsoDate,
+    Number,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -56,6 +59,24 @@ impl Spec {
         serde_json::to_string_pretty(self)
             .map_err(|error| CoreError::InvalidSpec(error.to_string()))
     }
+
+    pub fn fields(&self) -> Vec<Field> {
+        let mut fields = BTreeSet::new();
+        for step in &self.steps {
+            fields.insert(step.field().clone());
+        }
+        fields.into_iter().collect()
+    }
+}
+
+impl Step {
+    pub fn field(&self) -> &Field {
+        match self {
+            Self::Extract { field, .. }
+            | Self::Lookup { field, .. }
+            | Self::Validate { field, .. } => field,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -84,5 +105,10 @@ mod tests {
     fn unknown_operation_is_rejected() {
         let json = r#"{"name":"x","steps":[{"op":"teleport","field":"total"}]}"#;
         assert!(Spec::from_json(json).is_err());
+    }
+
+    #[test]
+    fn field_names_are_normalized() {
+        assert_eq!(Field::new("Order ID").as_str(), "order_id");
     }
 }

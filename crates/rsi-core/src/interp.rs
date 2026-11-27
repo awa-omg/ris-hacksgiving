@@ -62,7 +62,7 @@ impl Program {
                 } => {
                     if !fields.contains_key(field) {
                         if let Some(value) = extract(patterns, *normalize, text) {
-                            fields.insert(*field, value);
+                            fields.insert(field.clone(), value);
                         }
                     }
                 }
@@ -72,7 +72,7 @@ impl Program {
                     fuzzy,
                 } => {
                     if let Some(value) = fields.get(field).cloned() {
-                        fields.insert(*field, resolve(&value, table, *fuzzy));
+                        fields.insert(field.clone(), resolve(&value, table, *fuzzy));
                     }
                 }
                 CompiledStep::Validate { field, rule } => {
@@ -117,7 +117,7 @@ fn compile_step(step: &Step) -> Result<CompiledStep, CoreError> {
                 })
                 .collect::<Result<Vec<_>, _>>()?;
             Ok(CompiledStep::Extract {
-                field: *field,
+                field: field.clone(),
                 patterns: compiled,
                 normalize: *normalize,
             })
@@ -140,13 +140,13 @@ fn compile_step(step: &Step) -> Result<CompiledStep, CoreError> {
                 .filter(|(key, _)| !key.is_empty())
                 .collect();
             Ok(CompiledStep::Lookup {
-                field: *field,
+                field: field.clone(),
                 table: normalized,
                 fuzzy: *fuzzy,
             })
         }
         Step::Validate { field, rule } => Ok(CompiledStep::Validate {
-            field: *field,
+            field: field.clone(),
             rule: *rule,
         }),
     }
@@ -163,9 +163,22 @@ fn extract(patterns: &[Regex], normalize: Normalizer, text: &str) -> Option<Stri
 fn normalize_value(normalize: Normalizer, raw: &str) -> Option<String> {
     match normalize {
         Normalizer::Text => (!raw.is_empty()).then(|| raw.to_owned()),
+        Normalizer::Lower => {
+            let lowered = raw.trim().to_lowercase();
+            (!lowered.is_empty()).then_some(lowered)
+        }
         Normalizer::Money => money_to_cents(raw).map(|cents| cents.to_string()),
         Normalizer::Date => date_to_iso(raw),
+        Normalizer::Number => number_to_canonical(raw),
     }
+}
+
+fn number_to_canonical(raw: &str) -> Option<String> {
+    let digits: String = raw.chars().filter(char::is_ascii_digit).collect();
+    if digits.is_empty() {
+        return None;
+    }
+    digits.parse::<i64>().ok().map(|value| value.to_string())
 }
 
 fn resolve(value: &str, table: &BTreeMap<String, String>, fuzzy: Option<f64>) -> String {
@@ -193,13 +206,13 @@ fn passes(rule: Rule, value: &str) -> bool {
         Rule::NonEmpty => !value.trim().is_empty(),
         Rule::MoneyPositive => value.parse::<i64>().is_ok_and(|cents| cents > 0),
         Rule::IsoDate => is_iso_date(value),
+        Rule::Number => value.parse::<i64>().is_ok(),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::Field;
 
     fn compile(json: &str) -> Result<Program, Box<dyn std::error::Error>> {
         let spec = Spec::from_json(json)?;
@@ -211,7 +224,7 @@ mod tests {
         let json = r#"{"name":"total","steps":[{"op":"extract","field":"total","patterns":["(?m)^TOTAL A PAGAR[ \\t:]*([0-9.,]+)","(?m)^TOTAL[ \\t:]*([0-9.,]+)"],"normalize":"money"}]}"#;
         let text = "SUBTOTAL: 10,00\nPROPINA: 2,50\nTOTAL A PAGAR: 12,50";
         let prediction = compile(json)?.run(text);
-        assert_eq!(prediction.get(Field::Total), Some("1250"));
+        assert_eq!(prediction.get(&Field::new("total")), Some("1250"));
         Ok(())
     }
 
@@ -221,7 +234,7 @@ mod tests {
         let json = r#"{"name":"baseline","steps":[{"op":"extract","field":"total","patterns":["TOTAL[ \\t:]*([0-9.,]+)"],"normalize":"money"}]}"#;
         let text = "SUBTOTAL: 10,00\nTOTAL A PAGAR: 12,50";
         let prediction = compile(json)?.run(text);
-        assert_eq!(prediction.get(Field::Total), Some("1000"));
+        assert_eq!(prediction.get(&Field::new("total")), Some("1000"));
         Ok(())
     }
 
@@ -230,11 +243,13 @@ mod tests {
         let json = r#"{"name":"vendor","steps":[{"op":"extract","field":"vendor","patterns":["^Vendor: (.+)$"],"normalize":"text"},{"op":"lookup","field":"vendor","table":{"AMZN MKTP":"Amazon"},"fuzzy":0.5}]}"#;
         let program = compile(json)?;
         assert_eq!(
-            program.run("Vendor: AMZN Mktp US*2K3").get(Field::Vendor),
+            program
+                .run("Vendor: AMZN Mktp US*2K3")
+                .get(&Field::new("vendor")),
             Some("Amazon")
         );
         assert_eq!(
-            program.run("Vendor: amzn mktp").get(Field::Vendor),
+            program.run("Vendor: amzn mktp").get(&Field::new("vendor")),
             Some("Amazon")
         );
         Ok(())
@@ -244,7 +259,10 @@ mod tests {
     fn unmatched_lookup_keeps_the_raw_value() -> Result<(), Box<dyn std::error::Error>> {
         let json = r#"{"name":"vendor","steps":[{"op":"extract","field":"vendor","patterns":["^Vendor: (.+)$"],"normalize":"text"},{"op":"lookup","field":"vendor","table":{"AMZN MKTP":"Amazon"},"fuzzy":0.9}]}"#;
         let prediction = compile(json)?.run("Vendor: Sunrise Bakery");
-        assert_eq!(prediction.get(Field::Vendor), Some("Sunrise Bakery"));
+        assert_eq!(
+            prediction.get(&Field::new("vendor")),
+            Some("Sunrise Bakery")
+        );
         Ok(())
     }
 
@@ -252,8 +270,11 @@ mod tests {
     fn validation_drops_values_that_break_the_rule() -> Result<(), Box<dyn std::error::Error>> {
         let json = r#"{"name":"total","steps":[{"op":"extract","field":"total","patterns":["TOTAL: (\\S+)"],"normalize":"money"},{"op":"validate","field":"total","rule":"money_positive"}]}"#;
         let program = compile(json)?;
-        assert_eq!(program.run("TOTAL: 0,00").get(Field::Total), None);
-        assert_eq!(program.run("TOTAL: 3,00").get(Field::Total), Some("300"));
+        assert_eq!(program.run("TOTAL: 0,00").get(&Field::new("total")), None);
+        assert_eq!(
+            program.run("TOTAL: 3,00").get(&Field::new("total")),
+            Some("300")
+        );
         Ok(())
     }
 
@@ -262,7 +283,19 @@ mod tests {
     -> Result<(), Box<dyn std::error::Error>> {
         let json = r#"{"name":"date","steps":[{"op":"extract","field":"date","patterns":["Fecha: (\\S+)","Emitido: (.+)$"],"normalize":"date"}]}"#;
         let prediction = compile(json)?.run("Fecha: 31/02/2026\nEmitido: 12/11/2026");
-        assert_eq!(prediction.get(Field::Date), Some("2026-11-12"));
+        assert_eq!(prediction.get(&Field::new("date")), Some("2026-11-12"));
+        Ok(())
+    }
+
+    #[test]
+    fn lower_and_number_normalizers_are_available() -> Result<(), Box<dyn std::error::Error>> {
+        let json = r#"{"name":"fields","steps":[
+            {"op":"extract","field":"intent","patterns":["(?m)^Intent: (.+)$"],"normalize":"lower"},
+            {"op":"extract","field":"order","patterns":["(?m)^Order: (.+)$"],"normalize":"number"}
+        ]}"#;
+        let prediction = compile(json)?.run("Intent: Billing\nOrder: #000123");
+        assert_eq!(prediction.get(&Field::new("intent")), Some("billing"));
+        assert_eq!(prediction.get(&Field::new("order")), Some("123"));
         Ok(())
     }
 

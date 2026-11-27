@@ -134,12 +134,12 @@ impl Receipt {
     }
 
     pub fn truth(&self) -> Truth {
-        Truth {
-            date: self.date_iso.clone(),
-            vendor: self.vendor.to_owned(),
-            client: self.client.to_owned(),
-            total_cents: self.total,
-        }
+        Truth::new(std::collections::BTreeMap::from([
+            ("date".to_owned(), self.date_iso.clone()),
+            ("vendor".to_owned(), self.vendor.to_owned()),
+            ("client".to_owned(), self.client.to_owned()),
+            ("total".to_owned(), self.total.to_string()),
+        ]))
     }
 }
 

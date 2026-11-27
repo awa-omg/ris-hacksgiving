@@ -8,6 +8,7 @@ pub enum Endpoint {
     Runs,
     Chat,
     Undo,
+    Intake,
 }
 
 impl Endpoint {
@@ -16,6 +17,7 @@ impl Endpoint {
             Self::Runs => 6,
             Self::Chat => 120,
             Self::Undo => 10,
+            Self::Intake => 3,
         }
     }
 }

@@ -8,6 +8,8 @@ use crate::error::DataError;
 use crate::pdf::{extract_pdf_text, write_pdf};
 use crate::receipt::Receipt;
 use crate::rng::Rng;
+use crate::task::{Kind, Task, TaskField, split_examples, write_task_dataset};
+use crate::tickets::Ticket;
 
 pub const DATASET_NAME: &str = "ris-demo";
 
@@ -56,6 +58,7 @@ pub fn generate(out: &Path, seed: u64, plan: &Plan) -> Result<Manifest, DataErro
         json_artifact(Split::Train.file(), &train.examples)?,
         json_artifact(Split::Validation.file(), &validation.examples)?,
         json_artifact(Split::SealedTest.file(), &sealed.examples)?,
+        task_artifact(&receipt_task())?,
     ];
     artifacts.extend(train.pdfs);
     artifacts.extend(validation.pdfs);
@@ -68,7 +71,67 @@ pub fn generate(out: &Path, seed: u64, plan: &Plan) -> Result<Manifest, DataErro
         (Split::SealedTest.key().to_owned(), plan.sealed),
         ("inbox".to_owned(), plan.inbox),
     ]);
-    write_dataset(out, DATASET_NAME, seed, splits, &artifacts)
+    write_dataset(out, &receipt_task().id, seed, splits, &artifacts)
+}
+
+pub fn receipt_task() -> Task {
+    Task {
+        id: "receipts".to_owned(),
+        title: "Receipt extraction".to_owned(),
+        instruction: "Read each receipt and fill date, vendor, client and total. Dates are ISO, money is stored in cents.".to_owned(),
+        fields: vec![
+            TaskField {
+                name: "date".to_owned(),
+                kind: Kind::Date,
+            },
+            TaskField {
+                name: "vendor".to_owned(),
+                kind: Kind::Text,
+            },
+            TaskField {
+                name: "client".to_owned(),
+                kind: Kind::Text,
+            },
+            TaskField {
+                name: "total".to_owned(),
+                kind: Kind::Money,
+            },
+        ],
+        source: "builtin".to_owned(),
+    }
+}
+
+pub fn generate_tickets(out: &Path, seed: u64, plan: &Plan) -> Result<Manifest, DataError> {
+    let task = crate::tickets::task();
+    let total = plan.train + plan.validation + plan.sealed;
+    let mut rng = stream(seed, 11);
+    let mut examples = Vec::new();
+    for number in 1..=total {
+        let ticket = Ticket::generate(&mut rng, number);
+        examples.push(ticket.example(&mut rng));
+    }
+    let (train, validation, sealed) = split_examples(
+        &examples,
+        seed,
+        usize_of(plan.validation),
+        usize_of(plan.sealed),
+    )?;
+    write_task_dataset(out, &task, &train, &validation, &sealed, Vec::new())
+}
+
+fn usize_of(value: u64) -> usize {
+    usize::try_from(value).unwrap_or(usize::MAX)
+}
+
+fn task_artifact(task: &Task) -> Result<Artifact, DataError> {
+    let bytes = serde_json::to_vec_pretty(task).map_err(|source| DataError::Json {
+        path: crate::task::TASK_FILE.into(),
+        source,
+    })?;
+    Ok(Artifact {
+        path: crate::task::TASK_FILE.to_owned(),
+        bytes,
+    })
 }
 
 fn stream(seed: u64, tag: u64) -> Rng {

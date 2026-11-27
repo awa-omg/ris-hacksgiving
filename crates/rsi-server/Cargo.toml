@@ -23,6 +23,7 @@ tokio-stream.workspace = true
 tower-http.workspace = true
 
 [dev-dependencies]
+rsi-core = { path = "../rsi-core" }
 tower.workspace = true
 
 [lints]

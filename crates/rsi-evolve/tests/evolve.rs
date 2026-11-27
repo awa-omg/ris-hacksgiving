@@ -9,7 +9,7 @@ use rsi_agent::{
     AgentError, BoxFuture, ChatModel, Message, ModelMode, ModelReply, ToolDefinition, Usage,
 };
 use rsi_core::{Example, Field, Rule, Truth};
-use rsi_data::{Artifact, Dataset, write_dataset};
+use rsi_data::{Artifact, Dataset, Kind, Task, TaskField, write_task_dataset};
 use rsi_evolve::{
     DeterministicProposer, EvolveSettings, LlmProposer, Operator, Prices, Proposal,
     ProposalContext, Proposer, RunPlan, baseline_spec, ensure_baseline, error_report, execute,
@@ -66,12 +66,12 @@ fn example(index: usize) -> Example {
             money(tip),
             money(total)
         ),
-        truth: Truth {
-            date: format!("2026-03-{day:02}"),
-            vendor: vendor.to_owned(),
-            client: client.to_owned(),
-            total_cents: total,
-        },
+        truth: Truth::new(BTreeMap::from([
+            ("date".to_owned(), format!("2026-03-{day:02}")),
+            ("vendor".to_owned(), vendor.to_owned()),
+            ("client".to_owned(), client.to_owned()),
+            ("total".to_owned(), total.to_string()),
+        ])),
     }
 }
 
@@ -93,13 +93,38 @@ fn write_fixture(root: &Path, train: usize, validation: usize, sealed: usize) ->
             bytes: serde_json::to_vec_pretty(&sealed_set)?,
         },
     ];
-    let splits = BTreeMap::from([
-        ("train".to_owned(), train as u64),
-        ("validation".to_owned(), validation as u64),
-        ("sealed_test".to_owned(), sealed as u64),
-        ("inbox".to_owned(), 0),
-    ]);
-    write_dataset(root, "test-dataset", 1, splits, &artifacts)?;
+    let task = Task {
+        id: "receipts".to_owned(),
+        title: "Receipt extraction".to_owned(),
+        instruction: "Extract date, vendor, client and total from receipts.".to_owned(),
+        fields: vec![
+            TaskField {
+                name: "date".to_owned(),
+                kind: Kind::Date,
+            },
+            TaskField {
+                name: "vendor".to_owned(),
+                kind: Kind::Text,
+            },
+            TaskField {
+                name: "client".to_owned(),
+                kind: Kind::Text,
+            },
+            TaskField {
+                name: "total".to_owned(),
+                kind: Kind::Money,
+            },
+        ],
+        source: "test".to_owned(),
+    };
+    write_task_dataset(
+        root,
+        &task,
+        &train_set,
+        &validation_set,
+        &sealed_set,
+        artifacts,
+    )?;
     Ok(())
 }
 
@@ -182,7 +207,8 @@ impl Proposer for Costly {
     ) -> BoxFuture<'a, Result<Proposal, rsi_evolve::EvolveError>> {
         Box::pin(async move {
             Ok(Proposal {
-                operators: vec![Operator::AddTotalPattern {
+                operators: vec![Operator::AddPattern {
+                    field: "total".into(),
                     label: "TOTAL A PAGAR".to_owned(),
                 }],
                 llm_calls: 1,
@@ -204,7 +230,7 @@ impl Proposer for Noop {
         Box::pin(async move {
             Ok(Proposal {
                 operators: vec![Operator::AddValidator {
-                    field: Field::Total,
+                    field: Field::new("total"),
                     rule: Rule::MoneyPositive,
                 }],
                 ..Proposal::default()
@@ -393,20 +419,48 @@ async fn a_tampered_evaluator_fails_the_run_and_restores_the_active_version() ->
 
 #[test]
 fn invalid_settings_never_reach_the_engine() {
-    assert!(EvolveSettings::new(4, 12, 1.0).is_err());
+    assert!(EvolveSettings::new(9, 12, 1.0).is_err());
     assert!(EvolveSettings::new(3, 13, 1.0).is_err());
-    assert!(EvolveSettings::new(3, 12, 1.0).is_ok());
+    assert!(EvolveSettings::new(8, 12, 1.0).is_ok());
+}
+
+fn task_fixture() -> Task {
+    Task {
+        id: "receipts".to_owned(),
+        title: "Receipt extraction".to_owned(),
+        instruction: "Extract date, vendor, client and total from receipts.".to_owned(),
+        fields: vec![
+            TaskField {
+                name: "date".to_owned(),
+                kind: Kind::Date,
+            },
+            TaskField {
+                name: "vendor".to_owned(),
+                kind: Kind::Text,
+            },
+            TaskField {
+                name: "client".to_owned(),
+                kind: Kind::Text,
+            },
+            TaskField {
+                name: "total".to_owned(),
+                kind: Kind::Money,
+            },
+        ],
+        source: "test".to_owned(),
+    }
 }
 
 #[tokio::test]
 async fn llm_proposals_are_checked_against_the_schema_and_priced() -> TestResult {
-    let spec = baseline_spec()?;
+    let task = task_fixture();
+    let spec = baseline_spec(&task)?;
     let train: Vec<Example> = (0..6).map(example).collect();
     let report = error_report(&spec, &train)?;
     let reply = json!({
         "operators": [
-            {"op": "add_total_pattern", "label": "TOTAL A PAGAR"},
-            {"op": "add_total_pattern", "label": "TOTAL (.*)"},
+            {"op": "add_pattern", "field": "total", "label": "TOTAL A PAGAR"},
+            {"op": "add_pattern", "field": "total", "label": "TOTAL (.*)"},
             {"op": "drop_everything"},
             {"op": "add_validator", "field": "total", "rule": "money_positive", "extra": true}
         ]
@@ -418,11 +472,20 @@ async fn llm_proposals_are_checked_against_the_schema_and_priced() -> TestResult
             spec: &spec,
             train: &train,
             report: &report,
+            instruction: "Extract fields.",
             max_operators: 12,
             budget_remaining_usd: 1.0,
         })
         .await?;
-    assert_eq!(proposal.operators.len(), 1);
+    assert!(proposal.operators.len() > 1);
+    assert!(proposal.operators.iter().any(|operator| matches!(
+        operator,
+        Operator::AddPattern { label, .. } if label == "TOTAL A PAGAR"
+    )));
+    assert!(proposal.operators.iter().all(|operator| !matches!(
+        operator,
+        Operator::AddPattern { label, .. } if label.contains("(.*)")
+    )));
     assert_eq!(proposal.llm_calls, 1);
     assert!((proposal.cost_usd - 0.15).abs() < 1e-9);
     Ok(())
@@ -430,7 +493,8 @@ async fn llm_proposals_are_checked_against_the_schema_and_priced() -> TestResult
 
 #[tokio::test]
 async fn llm_proposals_are_skipped_when_the_budget_cannot_cover_them() -> TestResult {
-    let spec = baseline_spec()?;
+    let task = task_fixture();
+    let spec = baseline_spec(&task)?;
     let train: Vec<Example> = (0..2).map(example).collect();
     let report = error_report(&spec, &train)?;
     let proposer = LlmProposer::new(
@@ -444,6 +508,7 @@ async fn llm_proposals_are_skipped_when_the_budget_cannot_cover_them() -> TestRe
             spec: &spec,
             train: &train,
             report: &report,
+            instruction: "Extract fields.",
             max_operators: 12,
             budget_remaining_usd: 0.0,
         })
@@ -460,13 +525,15 @@ fn baseline_is_stored_once_and_marked_active() -> TestResult {
     standard_fixture(scratch.path())?;
     let store = Store::open(scratch.path())?;
     let validation: Vec<Example> = (0..20).map(|index| example(index + 100)).collect();
-    let first: VersionRecord = ensure_baseline(&store, &validation)?;
-    let second = ensure_baseline(&store, &validation)?;
+    let task = task_fixture();
+    let spec = baseline_spec(&task)?;
+    let first: VersionRecord = ensure_baseline(&store, &validation, &spec)?;
+    let second = ensure_baseline(&store, &validation, &spec)?;
     assert_eq!(first.id, second.id);
     assert_eq!(first.name, "baseline");
     assert_eq!(store.versions()?.len(), 1);
     assert_eq!(store.active_version_id()?, Some(first.id));
-    assert_eq!(baseline_spec()?.steps.len(), 4);
+    assert_eq!(baseline_spec(&task)?.steps.len(), 4);
     let dataset = Dataset::open(scratch.path())?;
     assert_eq!(dataset.split_count(rsi_data::Split::Train), 30);
     Ok(())

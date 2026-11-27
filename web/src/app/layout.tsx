@@ -30,7 +30,7 @@ const THEME_SCRIPT = `try{var t=localStorage.getItem("ris-theme");if(t==="dark")
 
 export const metadata: Metadata = {
   title: { default: "ris", template: "%s · ris" },
-  description: "ris is a self-improving agent harness: it proposes changes to its method, measures them on held-out receipts, and keeps only the ones that improve.",
+  description: "Give ris one task and a few labeled cases. It builds a measured extraction system, keeps only the changes that beat held-out validation, and seals the proof in a hash chain.",
   icons: { icon: "data:," },
 };
 
